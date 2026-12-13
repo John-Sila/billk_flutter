@@ -7,18 +7,6 @@ plugins {
     id("org.jetbrains.kotlin.android") apply false
 }
 
-buildscript {
-    repositories {
-        google()
-        mavenCentral()
-    }
-    dependencies {
-        classpath("com.android.tools.build:gradle:8.1.1") // Android Gradle Plugin
-        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.9.0") // Kotlin
-        classpath("com.google.gms:google-services:4.4.2") // Firebase / Google Services
-    }
-}
-
 allprojects {
     repositories {
         google()
@@ -33,7 +21,21 @@ rootProject.layout.buildDirectory.set(newBuildDir)
 subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.set(newSubprojectBuildDir)
+}
+
+subprojects {
     project.evaluationDependsOn(":app")
+}
+
+gradle.beforeProject {
+    if (name == "add_2_calendar") {
+        plugins.withId("com.android.library") {
+            // This plugin pins compileSdk 33, below the minimum required by its AndroidX deps.
+            extensions
+                .getByType(com.android.build.api.variant.LibraryAndroidComponentsExtension::class.java)
+                .finalizeDsl { androidExtension -> androidExtension.compileSdk = 36 }
+        }
+    }
 }
 
 tasks.register<Delete>("clean") {
