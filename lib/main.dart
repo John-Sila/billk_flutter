@@ -227,6 +227,7 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
   StreamSubscription<List<ConnectivityResult>>? _connectivitySub;
 
   late AnimationController _controller;
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   bool _isExpanded = false;
   Timer? _animationTimer;
   String? _ourUID;
@@ -244,7 +245,7 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
   int _notificationCount = 0;
 
   final List<Widget> _pages = [
-    Dashboard(), // 0
+    const SizedBox.shrink(), // 0: Dashboard, built in build()
     ClockIn(), // 1
     SwapBatteries(), // 2
     ChargeBatteries(), // 3
@@ -397,8 +398,8 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
       body: Center(
         child: Container(
           constraints: const BoxConstraints(maxWidth: 400),
-          margin: const EdgeInsets.all(24),
-          padding: const EdgeInsets.all(32),
+          margin: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [
@@ -419,7 +420,7 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(colors: [Colors.orange, Colors.orange[600]!]),
                   shape: BoxShape.circle,
@@ -448,7 +449,7 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
                 child: ElevatedButton.icon(
                   onPressed: () => SystemNavigator.pop(),
                   icon: const Icon(Icons.close_rounded),
-                  label: const Text('Close App', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                  label: Text('Close App', style: AppTheme.heading(fontSize: 16, fontWeight: FontWeight.w700)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red[600],
                     foregroundColor: Colors.white,
@@ -565,7 +566,7 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
     final isDark = theme.brightness == Brightness.dark;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+      padding: const EdgeInsets.fromLTRB(10, 16, 10, 24),
       decoration: BoxDecoration(
         color: _getDrawerContentBg(theme),
         borderRadius: const BorderRadius.only(
@@ -621,7 +622,7 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
                   const SizedBox(width: 12),
                   Text(
                     _isLoggingOut ? 'Logging out...' : 'Logout',
-                    style: const TextStyle(
+                    style: AppTheme.heading(
                       color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -633,6 +634,92 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildNotificationButton(ThemeData theme) {
+    return Builder(
+      builder: (context) {
+        final notificationCount = _notificationCount;
+
+        return Padding(
+          padding: const EdgeInsets.only(right: 16),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              IconButton(
+                icon: Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.10),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.notifications_outlined,
+                    color: theme.colorScheme.onSurfaceVariant,
+                    size: 24,
+                  ),
+                ),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const AppNotifications()),
+                  );
+                },
+              ),
+              if (notificationCount > 0)
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const AppNotifications()),
+                      );
+                    },
+                    child: AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, child) {
+                        return Transform.scale(
+                          scale: 0.8 + (_controller.value * 0.15),
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [Colors.red.shade500, Colors.red.shade700],
+                              ),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: theme.scaffoldBackgroundColor, width: 2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.red.withValues(alpha: 0.4),
+                                  blurRadius: 12,
+                                  offset: const Offset(0, 4),
+                                ),
+                              ],
+                            ),
+                            constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+                            child: Text(
+                              notificationCount > 99 ? '99+' : notificationCount.toString(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                height: 1.1,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -655,7 +742,9 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
     return Stack(
       children: [
         Scaffold(
-          appBar: AppBar(
+          key: _scaffoldKey,
+          // The dashboard runs edge-to-edge and brings its own header.
+          appBar: _selectedIndex == 0 ? null : AppBar(
             title: Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               decoration: BoxDecoration(
@@ -664,7 +753,7 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
               ),
               child: Text(
                 _titles[_selectedIndex],
-                style: TextStyle(
+                style: AppTheme.heading(
                   color: theme.colorScheme.onPrimary,
                   fontWeight: FontWeight.w700,
                   fontSize: 18,
@@ -676,91 +765,7 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
             backgroundColor: theme.scaffoldBackgroundColor,
             surfaceTintColor: Colors.transparent,
             systemOverlayStyle: AppTheme.overlayFor(theme.brightness),
-            actions: [
-              Builder(
-                builder: (context) {
-                  final notificationCount = _notificationCount;
-
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 16),
-                    child: Stack(
-                      clipBehavior: Clip.none,
-                      children: [
-                        IconButton(
-                          icon: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              color: theme.colorScheme.primary.withValues(alpha: 0.10),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Icon(
-                              Icons.notifications_outlined,
-                              color: theme.colorScheme.onSurfaceVariant,
-                              size: 24,
-                            ),
-                          ),
-                          onPressed: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (context) => const AppNotifications()),
-                            );
-                          },
-                        ),
-                        if (notificationCount > 0)
-                          Positioned(
-                            right: 0,
-                            top: 0,
-                            child: GestureDetector(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (context) => const AppNotifications()),
-                                );
-                              },
-                              child: AnimatedBuilder(
-                                animation: _controller,
-                                builder: (context, child) {
-                                  return Transform.scale(
-                                    scale: 0.8 + (_controller.value * 0.15),
-                                    child: Container(
-                                      padding: const EdgeInsets.all(6),
-                                      decoration: BoxDecoration(
-                                        gradient: LinearGradient(
-                                          colors: [Colors.red.shade500, Colors.red.shade700],
-                                        ),
-                                        shape: BoxShape.circle,
-                                        border: Border.all(color: theme.scaffoldBackgroundColor, width: 2),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.red.withValues(alpha: 0.4),
-                                            blurRadius: 12,
-                                            offset: const Offset(0, 4),
-                                          ),
-                                        ],
-                                      ),
-                                      constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
-                                      child: Text(
-                                        notificationCount > 99 ? '99+' : notificationCount.toString(),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.bold,
-                                          height: 1.1,
-                                        ),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                    ),
-                                  );
-                                },
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
+            actions: [_buildNotificationButton(theme)],
           ),
 
           drawer: Drawer(
@@ -834,7 +839,7 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
 
                         return ListView.separated(
                           controller: _drawerScrollController,
-                          padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+                          padding: const EdgeInsets.fromLTRB(8, 12, 8, 16),
                           itemCount: visibleIndices.length,
                           separatorBuilder: (context, index) => const SizedBox(height: 6),
                           itemBuilder: (context, listIndex) {
@@ -915,7 +920,12 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
             ),
           ),
 
-          body: SafeArea(top: false, child: _pages[_selectedIndex]),
+          body: _selectedIndex == 0
+              ? Dashboard(
+                  onMenu: () => _scaffoldKey.currentState?.openDrawer(),
+                  notificationButton: _buildNotificationButton(theme),
+                )
+              : SafeArea(top: false, child: _pages[_selectedIndex]),
         ),
 
         // Offline overlay: sits ON TOP of the scaffold instead of replacing it.
@@ -976,7 +986,7 @@ class _MainScaffoldState extends State<MainScaffold> with SingleTickerProviderSt
               ),
               const SizedBox(height: 16),
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 48),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Text(
                   'Your device is offline. Please check your connection.',
                   style: theme.textTheme.bodyLarge?.copyWith(

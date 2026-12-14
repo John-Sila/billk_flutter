@@ -168,6 +168,21 @@ class _ProfilesState extends State<Profiles> {
   // 1. Double-check that this line is added to the top of your _ProfilesState class:
   final Set<String> _expandedUserIds = {};
 
+  Future<void> _copy(String label, String value) async {
+    await Clipboard.setData(ClipboardData(text: value));
+    ToastService.success('$label copied');
+  }
+
+  Future<void> _launch(Uri uri, String failure) async {
+    try {
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+        ToastService.error(failure);
+      }
+    } catch (_) {
+      ToastService.error(failure);
+    }
+  }
+
   String _money(num n) => NumberFormat('#,##0').format(n);
 
   @override
@@ -224,7 +239,7 @@ class _ProfilesState extends State<Profiles> {
           }
 
           return ListView.builder(
-            padding: EdgeInsets.fromLTRB(12, 4, 12, MediaQuery.paddingOf(context).bottom + 24),
+            padding: EdgeInsets.fromLTRB(8, 4, 8, MediaQuery.paddingOf(context).bottom + 24),
             itemCount: visibleUsers.length,
             itemBuilder: (_, index) {
               final doc = visibleUsers[index];
@@ -290,10 +305,11 @@ class _ProfilesState extends State<Profiles> {
     );
   }
 
-  Widget _contactLine(ThemeData theme, IconData icon, String text, {VoidCallback? onTap, Color? color}) {
+  Widget _contactLine(ThemeData theme, IconData icon, String text, {VoidCallback? onTap, VoidCallback? onLongPress, Color? color}) {
     final scheme = theme.colorScheme;
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
@@ -333,7 +349,11 @@ class _ProfilesState extends State<Profiles> {
     final String formatted = _formatKenyanPhone(rawPhone);
 
     final bool canCall = formatted.isNotEmpty && formatted != 'No phone';
-    final String dialNumber = canCall ? 'tel:$formatted' : '';
+    final String dialNumber = formatted.replaceAll(' ', '');
+
+    final String name = _safeToString(user['userName'], '').trim();
+    final String email = _safeToString(user['email'], '').trim();
+    final String nationalId = _safeToString(user['idNumber'], '').trim();
 
     final Color accent = isPrivileged ? scheme.tertiary : scheme.primary;
     final Color spine = !isActive ? scheme.error : accent;
@@ -349,13 +369,16 @@ class _ProfilesState extends State<Profiles> {
         Divider(height: 1, color: scheme.outlineVariant),
         const SizedBox(height: 8),
 
-        // Contact - always shown, "Not set" when missing
+        // Contact - always shown. Long press copies; tap email/phone to use it.
         _contactLine(
           theme,
           Icons.email_outlined,
-          _safeToString(user['email'], '').isEmpty
-              ? 'No email'
-              : _safeToString(user['email'], 'No email'),
+          email.isEmpty ? 'No email' : email,
+          color: email.isNotEmpty ? accent : null,
+          onTap: email.isEmpty
+              ? null
+              : () => _launch(Uri(scheme: 'mailto', path: email), 'Could not open an email app'),
+          onLongPress: email.isEmpty ? null : () => _copy('Email', email),
         ),
         _contactLine(
           theme,
@@ -363,15 +386,15 @@ class _ProfilesState extends State<Profiles> {
           formatted,
           color: canCall ? accent : null,
           onTap: canCall
-              ? () async {
-                  final Uri uri = Uri.parse(dialNumber);
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri);
-                  } else {
-                    ToastService.error('Could not launch dialer');
-                  }
-                }
+              ? () => _launch(Uri(scheme: 'tel', path: dialNumber), 'Could not launch dialer')
               : null,
+          onLongPress: canCall ? () => _copy('Phone number', dialNumber) : null,
+        ),
+        _contactLine(
+          theme,
+          Icons.badge_outlined,
+          nationalId.isEmpty ? 'No national ID' : '$nationalId',
+          onLongPress: nationalId.isEmpty ? null : () => _copy('National ID', nationalId),
         ),
         // The user's document ID (uid) - tap to copy.
         _contactLine(
@@ -387,6 +410,13 @@ class _ProfilesState extends State<Profiles> {
         if (!isPrivileged) ...[
           _sectionLabel(theme, 'Targets & money'),
           _ruled(theme, [
+            _EditableNumberField(
+              label: 'Daily Wage',
+              value: _safeNum(user['dailyWage'], 500).toInt(),
+              isSet: true, // 500 applies until an admin changes it
+              icon: Icons.work_outline_rounded,
+              onUpdate: (v) => _updateField(uid, 'dailyWage', v),
+            ),
             _EditableNumberField(
               label: 'Daily Target',
               value: _safeNum(user['dailyTarget'], 0).toInt(),
@@ -464,13 +494,11 @@ class _ProfilesState extends State<Profiles> {
         border: Border.all(color: scheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 4, color: spine),
-            Expanded(
-              child: InkWell(
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: spine, width: 4)),
+        ),
+        child: InkWell(
                 onTap: onToggleExpand,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
@@ -502,13 +530,16 @@ class _ProfilesState extends State<Profiles> {
                                 Row(
                                   children: [
                                     Flexible(
-                                      child: Text(
-                                        _safeToString(user['userName'], 'Unnamed User'),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: theme.textTheme.titleSmall?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                          color: nameColor,
+                                      child: GestureDetector(
+                                        onLongPress: name.isEmpty ? null : () => _copy('Name', name),
+                                        child: Text(
+                                          _safeToString(user['userName'], 'Unnamed User'),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.titleSmall?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                            color: nameColor,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -587,9 +618,6 @@ class _ProfilesState extends State<Profiles> {
                   ),
                 ),
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -770,7 +798,7 @@ Widget _numberValue(BuildContext context, int value, bool isSet) {
   }
   return Text(
     NumberFormat('#,##0').format(value),
-    style: TextStyle(
+    style: AppTheme.heading(
       fontSize: 15,
       fontWeight: FontWeight.w800,
       color: scheme.onSurface,
@@ -909,7 +937,7 @@ class _PendingAmountFieldState extends State<_PendingAmountField> {
       value: _value > 0
           ? Text(
               NumberFormat('#,##0').format(_value),
-              style: TextStyle(
+              style: AppTheme.heading(
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
                 color: scheme.error,

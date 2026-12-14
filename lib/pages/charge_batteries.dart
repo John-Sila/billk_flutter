@@ -8,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:http/http.dart' as http;
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class ChargeBatteries extends StatefulWidget {
   const ChargeBatteries({super.key});
@@ -317,7 +318,7 @@ class ChargeBatteriesState extends State<ChargeBatteries> {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(14),
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,10 +360,10 @@ class ChargeBatteriesState extends State<ChargeBatteries> {
                   children: [
                     Text(
                       _timeString, 
-                      style: const TextStyle(
+                      style: AppTheme.heading(
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
-                        color: Colors.blue,
+                        color: AppTheme.brand,
                       ),
                     ),
                   ],
@@ -373,9 +374,9 @@ class ChargeBatteriesState extends State<ChargeBatteries> {
                 // -----------------------
                 // 1. OFFLOAD SECTION
                 // -----------------------
-                const Text(
+                Text(
                   "Charge Batteries",
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                  style: AppTheme.heading(fontSize: 20, fontWeight: FontWeight.w600),
                 ),
 
                 const SizedBox(height: 12),
@@ -387,7 +388,7 @@ class ChargeBatteriesState extends State<ChargeBatteries> {
                         padding: const EdgeInsets.only(bottom: 8.0),
                         child: Text(
                           "Charge $battery",
-                          style: const TextStyle(fontSize: 16, color: Colors.blue, fontWeight: FontWeight.w900),
+                          style: AppTheme.heading(fontSize: 16, color: AppTheme.brand, fontWeight: FontWeight.w900),
                         ),
                       );
                     }).toList(),
@@ -501,7 +502,7 @@ Widget _buildDropdownField<T>({
     decoration: InputDecoration(
       labelText: label,
       hintText: hint,
-      prefixIcon: Icon(icon, color: Colors.blue[600]),
+      prefixIcon: Icon(icon, color: AppTheme.brand),
       filled: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       border: OutlineInputBorder(
@@ -514,7 +515,7 @@ Widget _buildDropdownField<T>({
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+        borderSide: BorderSide(color: AppTheme.brand, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),

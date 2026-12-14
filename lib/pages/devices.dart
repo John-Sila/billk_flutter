@@ -1,5 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:billkmotolinkltd/services/toast_service.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class Devices extends StatefulWidget {
   const Devices({super.key});
@@ -12,492 +15,275 @@ class Devices extends StatefulWidget {
 
 class _DevicesState extends State<Devices> {
 
-  String _getMonthSuffix(int day) {
-    if (day >= 11 && day <= 13) return 'th';
-    switch (day % 10) {
-      case 1: return 'st';
-      case 2: return 'nd';
-      case 3: return 'rd';
-      default: return 'th';
-    }
-  }
-
   String _formatTime(DateTime dateTime) {
     return '${dateTime.hour.toString().padLeft(2, '0')}:${dateTime.minute.toString().padLeft(2, '0')}';
   }
 
-  String _getTodayKey(DateTime now) {
-    const dayNames = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-    final dayName = dayNames[now.weekday - 1];
-    final daySuffix = _getMonthSuffix(now.day);
-    return '${dayName}_${now.day}${daySuffix}_of_January';
-  }
+  late final Stream<QuerySnapshot<Map<String, dynamic>>> _devicesStream = FirebaseFirestore.instance
+      .collection('users')
+      .where('device_info', isNotEqualTo: null)
+      .snapshots();
 
-  Future<void> _repairUnclockedAssets() async {
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const AlertDialog(
-        content: Row(
-          children: [
-            CircularProgressIndicator(),
-            SizedBox(width: 20),
-            Text('Repairing assets...'),
-          ],
-        ),
-      ),
-    );
-
-    try {
-      final now = DateTime.now();
-      final batch = FirebaseFirestore.instance.batch();
-      int repairedCount = 0;
-
-      // 1. Find unclocked users
-      final unclockedUsersSnap = await FirebaseFirestore.instance
-          .collection('users')
-          .where('isClockedIn', isEqualTo: false)
-          .get();
-
-      for (var userDoc in unclockedUsersSnap.docs) {
-        final userData = userDoc.data();
-        final userName = userData['userName'] as String?;
-
-        if (userName == null) continue;
-
-        // Check batteries collection
-        final batterySnap = await FirebaseFirestore.instance
-            .collection('batteries')
-            .where('batteryRider', isEqualTo: userName)
-            .get();
-
-
-        for (var batteryDoc in batterySnap.docs) {
-          final traces = <String, dynamic>{};
-          final batteryData = batteryDoc.data();
-
-          // Preserve existing traces structure
-          if (batteryData['traces'] != null) {
-            traces.addAll(batteryData['traces'] as Map<String, dynamic>);
-          }
-
-          // Add new trace entry for current day
-          final todayKey = _getTodayKey(now);
-          traces[todayKey] = {
-            'dateEdited': Timestamp.fromDate(now),
-            'entries': [
-              ...((traces[todayKey] as Map<String, dynamic>?)?['entries'] as List? ?? []),
-              'Dropped through repair by Admin at ${_formatTime(now)} at BILLK MOTOLINK PARK',
-            ],
-          };
-
-          // Update battery
-          batch.update(batteryDoc.reference, {
-            'assignedRider': 'None',
-            'assignedBike': 'None',
-            'batteryLocation': 'Manual',
-            'offTime': Timestamp.fromDate(now),
-            'traces': traces,
-          });
-          repairedCount++;
-        }
-
-        // Check bikes in general_variables/bikes
-        final bikesDoc = await FirebaseFirestore.instance
-            .collection('general')
-            .doc('general_variables')
-            .get();
-
-        if (bikesDoc.exists) {
-          final bikesData = bikesDoc.data()?['bikes'] as Map<String, dynamic>?;
-          if (bikesData != null) {
-            bikesData.forEach((bikeId, bikeInfo) {
-              if (bikeInfo['assignedRider'] == userName) {
-                // Map update syntax for nested fields
-                batch.update(
-                  FirebaseFirestore.instance.collection('general').doc('general_variables'),
-                  {
-                    'bikes.$bikeId.assignedRider': 'None',
-                    'bikes.$bikeId.isAssigned': false,
-                  },
-                );
-                repairedCount++;
-              }
-            });
-          }
-        }
-      }
-
-      // 4️⃣ Execute batch
-      await batch.commit();
-
-      if (context.mounted) {
-        Navigator.pop(context); // Close loading dialog
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('✅ Repaired $repairedCount assets for unclocked riders!'),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 4),
-          ),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('❌ Error repairing assets: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-    }
-  }
-
-
-
-
-
-
+  String _query = '';
+  String _filter = 'All';
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
     return Scaffold(
-      body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('users')
-            .where('device_info', isNotEqualTo: null)
-            .snapshots(),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: _devicesStream,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+          if (snapshot.hasError) {
+            return Center(child: Text('Could not load devices: ${snapshot.error}'));
           }
-          
-          if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return Center(
-              child: Text(
-                'No device data found',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Theme.of(context).textTheme.bodyLarge?.color?.withOpacity(0.6),
+          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+
+          final all = snapshot.data!.docs
+              .where((d) => d.data()['device_info'] is Map)
+              .map((d) => _Device(d.id, d.data()))
+              .toList()
+            ..sort((a, b) => (b.seen ?? DateTime(2000)).compareTo(a.seen ?? DateTime(2000)));
+
+          final q = _query.trim().toLowerCase();
+          final shown = all.where((d) {
+            if (_filter == 'Low battery' && !d.isLow) return false;
+            if (_filter == 'Inactive 7d+' && !d.isStale) return false;
+            return '${d.name} ${d.email} ${d.model}'.toLowerCase().contains(q);
+          }).toList();
+
+          final counts = {
+            'All': all.length,
+            'Low battery': all.where((d) => d.isLow).length,
+            'Inactive 7d+': all.where((d) => d.isStale).length,
+          };
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+            children: [
+              TextField(
+                onChanged: (v) => setState(() => _query = v),
+                decoration: InputDecoration(
+                  hintText: 'Search name, email or model',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  isDense: true,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                 ),
               ),
-            );
-          }
-
-          final devices = snapshot.data!.docs;
-
-          return RefreshIndicator(
-            onRefresh: () async => setState(() {}),
-            color: Theme.of(context).primaryColor,
-            child: Column(
-              children: [
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.all(16),
-                  child: ElevatedButton.icon(
-                    onPressed: _repairUnclockedAssets,
-                    icon: const Icon(Icons.build, color: Colors.white),
-                    label: const Text(
-                      'Repair Assets',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                children: [
+                  for (final e in counts.entries)
+                    ChoiceChip(
+                      label: Text('${e.key} (${e.value})'),
+                      selected: _filter == e.key,
+                      onSelected: (_) => setState(() => _filter = e.key),
                     ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.orange[600],
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      elevation: 4,
-                    ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              if (shown.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Center(
+                    child: Text('No devices to show', style: TextStyle(color: scheme.onSurfaceVariant)),
                   ),
                 ),
-                Expanded(
-                  child: ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: devices.length,
-                    itemBuilder: (context, index) {
-                      final doc = devices[index];
-                      final data = doc.data() as Map<String, dynamic>?;
-                      final deviceInfo = data?['device_info'] as Map<String, dynamic>?;
-
-                      if (deviceInfo == null) return const SizedBox.shrink();
-
-                      return FutureBuilder<DocumentSnapshot>(
-                        future: FirebaseFirestore.instance.collection('users').doc(doc.id).get(),
-                        builder: (context, userSnap) {
-                          String userName = 'N/A';
-                          if (userSnap.hasData) {
-                            final userData = userSnap.data!.data() as Map<String, dynamic>?;
-                            userName = userData?['userName'] ?? 'N/A';
-                          }
-
-                          return DeviceCardFull(
-                            deviceInfo: deviceInfo,
-                            uid: doc.id,
-                            userName: userName,
-                            userEmail: data?['email'] ?? 'N/A',
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-
-              ],
-            ),
+              for (final d in shown) _tile(theme, d),
+            ],
           );
         },
       ),
     );
   }
 
+  Widget _tile(ThemeData theme, _Device d) {
+    final scheme = theme.colorScheme;
+    final muted = theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant);
 
+    Widget stat(IconData icon, String text, [Color? color]) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color ?? scheme.onSurfaceVariant),
+            const SizedBox(width: 4),
+            Text(text, style: muted?.copyWith(color: color, fontWeight: FontWeight.w600)),
+          ],
+        );
 
-}
-
-class DeviceCardFull extends StatelessWidget {
-  final Map<String, dynamic> deviceInfo;
-  final String uid;
-  final String userName;
-  final String userEmail;
-
-  const DeviceCardFull({
-    super.key,
-    required this.deviceInfo,
-    required this.uid,
-    required this.userName,
-    required this.userEmail,
-  });
-
-  String _safeString(dynamic value, [String defaultValue = 'N/A']) => 
-      value?.toString() ?? defaultValue;
-  
-  double? _safeDouble(dynamic value) => value is num ? (value).toDouble() : null;
-  
-  String _formatBattery(dynamic level) {
-    final battery = _safeDouble(level);
-    return battery != null ? '${battery.toInt()}%' : 'N/A';
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: InkWell(
+        onTap: () => _showDetails(d),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              CircleAvatar(
+                backgroundColor: scheme.primary.withValues(alpha: 0.12),
+                child: Icon(d.isAndroid ? Icons.android : Icons.phone_iphone, color: scheme.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(d.name, style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+                    Text(d.model, style: muted, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 4,
+                      children: [
+                        stat(
+                          d.isLow ? Icons.battery_alert_rounded : Icons.battery_std_rounded,
+                          d.battery == null ? 'N/A' : '${d.battery}%',
+                          d.isLow ? scheme.error : null,
+                        ),
+                        stat(Icons.wifi_rounded, d.text('networkType')),
+                        stat(Icons.schedule_rounded, d.ago, d.isStale ? AppTheme.warning : null),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: scheme.outline),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
-  Color _getAdaptiveColor(BuildContext context, Color light, Color dark) {
-    return Theme.of(context).brightness == Brightness.dark ? dark : light;
-  }
+  void _showDetails(_Device d) {
+    final info = d.info;
+    final width = info['screenWidth'], height = info['screenHeight'];
+    final pad = info['screenPadding'];
 
-  List<Widget> _buildAllFields(BuildContext context) {
-    final fields = <Widget>[];
-    
-    final fieldData = {
-      'Platform': _safeString(deviceInfo['platform']),
-      'Model': _safeString(deviceInfo['model']),
-      'Manufacturer': _safeString(deviceInfo['manufacturer']),
-      'Brand': _safeString(deviceInfo['brand']),
-      'Device ID': _safeString(deviceInfo['deviceId']),
-      'Product': _safeString(deviceInfo['product']),
-      'Hardware': _safeString(deviceInfo['hardware']),
-      'Display': _safeString(deviceInfo['display']),
-      'Host': _safeString(deviceInfo['host']),
-      'OS Version': _safeString("Android ${deviceInfo['osVersion']}"),
-      'API Level': _safeString(deviceInfo['apiLevel']),
-      'Battery': _formatBattery(deviceInfo['batteryLevel']),
-      'Battery State': _safeString(deviceInfo['batteryState']),
-      'Network': _safeString(deviceInfo['networkType']),
-      'Physical Device': _safeString(deviceInfo['isPhysicalDevice']),
-      'Screen': '${_safeDouble(deviceInfo['screenWidth'])?.toInt()}x${_safeDouble(deviceInfo['screenHeight'])?.toInt()}',
-      'Pixel Ratio': _safeString(deviceInfo['pixelRatio']),
-      'Supported ABIs': _safeString(deviceInfo['supportedAbis']),
+    final sections = <String, Map<String, String>>{
+      'User': {'Name': d.name, 'Email': d.email, 'UID': d.uid},
+      'Device': {
+        'Model': d.model,
+        'Manufacturer': d.text('manufacturer'),
+        'Brand': d.text('brand'),
+        'Device ID': d.text('deviceId'),
+        'Product': d.text('product'),
+        'Hardware': d.text('hardware'),
+        'Physical device': d.text('isPhysicalDevice'),
+      },
+      'System': {
+        'Platform': d.text('platform'),
+        'OS version': d.text(d.isAndroid ? 'osVersion' : 'systemVersion'),
+        'API level': d.text('apiLevel'),
+        'Display build': d.text('display'),
+        'Host': d.text('host'),
+        'Supported ABIs': d.text('supportedAbis'),
+      },
+      'Status': {
+        'Battery': d.battery == null ? 'N/A' : '${d.battery}%',
+        'Battery state': d.text('batteryState'),
+        'Network': d.text('networkType'),
+        'Last upload': d.seen == null ? 'N/A' : '${d.seen!.day}/${d.seen!.month}/${d.seen!.year} ${_formatTime(d.seen!)}',
+      },
+      'Screen': {
+        'Size': width is num && height is num ? '${width.toInt()} x ${height.toInt()}' : 'N/A',
+        'Pixel ratio': d.text('pixelRatio'),
+        if (pad is Map)
+          'Padding (T, B, L, R)': [pad['top'], pad['bottom'], pad['left'], pad['right']].join(', '),
+      },
     };
 
-    fieldData.forEach((key, value) {
-      fields.add(_buildFieldRow(context, key, value));
-    });
-
-    final padding = deviceInfo['screenPadding'] as Map<String, dynamic>?;
-    if (padding != null) {
-      fields.add(_buildFieldRow(context, 'Padding Top', _safeString(padding['top'])));
-      fields.add(_buildFieldRow(context, 'Padding Bottom', _safeString(padding['bottom'])));
-      fields.add(_buildFieldRow(context, 'Padding Left', _safeString(padding['left'])));
-      fields.add(_buildFieldRow(context, 'Padding Right', _safeString(padding['right'])));
-    }
-
-    return fields;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final platform = _safeString(deviceInfo['platform']);
-    final model = _safeString(deviceInfo['model']);
-    final timestamp = deviceInfo['lastUploadTimestamp'] as Timestamp?;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: _getAdaptiveColor(context, 
-                Colors.black.withValues(alpha: 0.1), 
-                Colors.black.withValues(alpha: 0.3)
-            ),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: ExpansionTile(
-        tilePadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-        childrenPadding: const EdgeInsets.all(20),
-        leading: CircleAvatar(
-          backgroundColor: _getAdaptiveColor(context,
-              platform == 'android' ? Colors.green[500]! : Colors.blue[500]!,
-              platform == 'android' ? Colors.green[700]! : Colors.blue[700]!
-          ),
-          child: Icon(
-            platform == 'android' ? Icons.android : Icons.phone_iphone,
-            color: Colors.white,
-            size: 24,
-          ),
-        ),
-        title: Text(
-          model,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ) ?? const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-        ),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              '👤 $userName', 
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-              ) ?? const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            Text(
-              userEmail, 
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).textTheme.bodySmall?.color,
-              ),
-            ),
-          ],
-        ),
-        trailing: timestamp != null
-            ? Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: _getAdaptiveColor(context, 
-                      Colors.blue[50]!, 
-                      Colors.blue[900]!
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        final scheme = theme.colorScheme;
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.7,
+          maxChildSize: 0.95,
+          builder: (ctx, controller) => ListView(
+            controller: controller,
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+            children: [
+              Text('Long-press a value to copy it', style: theme.textTheme.bodySmall),
+              for (final section in sections.entries) ...[
+                Padding(
+                  padding: const EdgeInsets.only(top: 18, bottom: 6),
+                  child: Text(
+                    section.key.toUpperCase(),
+                    style: theme.textTheme.labelSmall?.copyWith(color: scheme.primary, fontWeight: FontWeight.w800),
                   ),
-                  borderRadius: BorderRadius.circular(20),
                 ),
-                child: Text(
-                  '${timestamp.toDate().day}/${timestamp.toDate().month}/${timestamp.toDate().year} ${timestamp.toDate().hour}:${timestamp.toDate().minute.toString().padLeft(2, '0')}',
-                  style: TextStyle(
-                    color: _getAdaptiveColor(context, 
-                        Colors.blue[800]!, 
-                        Colors.blue[200]!
+                for (final field in section.value.entries)
+                  InkWell(
+                    onLongPress: () async {
+                      await Clipboard.setData(ClipboardData(text: field.value));
+                      ToastService.success('${field.key} copied');
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 7),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 120,
+                            child: Text(field.key, style: TextStyle(color: scheme.onSurfaceVariant)),
+                          ),
+                          Expanded(
+                            child: Text(field.value, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          ),
+                        ],
+                      ),
                     ),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
                   ),
-                ),
-              )
-            : null,
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Theme.of(context).brightness == Brightness.dark 
-                  ? Colors.grey[850] 
-                  : Colors.grey[50],
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.person, 
-                  color: Theme.of(context).primaryColor,
-                  size: 24,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'User: $userName', 
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ) ?? const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        'UID: ${uid.substring(0, 12)}...', 
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
               ],
-            ),
+            ],
           ),
-          const SizedBox(height: 16),
-          ..._buildAllFields(context),
-        ],
-      ),
+        );
+      },
     );
   }
+}
 
-  Widget _buildFieldRow(BuildContext context, String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 120,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                color: Theme.of(context).textTheme.bodyLarge?.color?.withValues(alpha: 0.8),
-                fontSize: 14,
-              ),
-              textAlign: TextAlign.right,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).brightness == Brightness.dark 
-                    ? Colors.grey[850] 
-                    : Colors.grey[50],
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: _getAdaptiveColor(context, 
-                      Colors.grey[200]!, 
-                      Colors.grey[700]!
-                  ),
-                ),
-              ),
-              child: Text(
-                value,
-                style: Theme.of(context).textTheme.bodyMedium,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+/// One user's uploaded device snapshot.
+class _Device {
+  final String uid;
+  final Map<String, dynamic> user;
+  final Map<String, dynamic> info;
+
+  _Device(this.uid, this.user) : info = Map<String, dynamic>.from(user['device_info'] as Map);
+
+  String text(String key) => info[key]?.toString() ?? 'N/A';
+  String get name => user['userName']?.toString() ?? 'N/A';
+  String get email => user['email']?.toString() ?? 'N/A';
+  String get model => text('model');
+  bool get isAndroid => info['platform'] == 'android';
+
+  int? get battery {
+    final level = info['batteryLevel'];
+    return level is num ? level.toInt() : null;
+  }
+
+  DateTime? get seen {
+    final stamp = info['lastUploadTimestamp'];
+    return stamp is Timestamp ? stamp.toDate() : null;
+  }
+
+  bool get isLow => battery != null && battery! <= 20;
+  bool get isStale => seen != null && DateTime.now().difference(seen!).inDays >= 7;
+
+  String get ago {
+    if (seen == null) return 'Never';
+    final d = DateTime.now().difference(seen!);
+    if (d.inMinutes < 1) return 'Just now';
+    if (d.inHours < 1) return '${d.inMinutes}m ago';
+    if (d.inDays < 1) return '${d.inHours}h ago';
+    return '${d.inDays}d ago';
   }
 }

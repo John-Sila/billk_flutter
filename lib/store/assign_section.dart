@@ -329,7 +329,7 @@ class _AssignSectionState extends State<AssignSection> {
     final colors = theme.colorScheme;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -554,7 +554,7 @@ class _AssignSectionState extends State<AssignSection> {
                       .snapshots(),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
-                      return const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator()));
+                      return const Center(child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator()));
                     }
                     if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
                       return _buildEmptyState(theme, colors); // Helper for the "No Items" UI
@@ -635,7 +635,7 @@ class _AssignSectionState extends State<AssignSection> {
   Widget _buildEmptyState(ThemeData theme, ColorScheme colors) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(40.0),
+        padding: const EdgeInsets.all(24),
         child: Column(
           children: [
             Icon(Icons.inventory_2_outlined, size: 48, color: colors.onSurfaceVariant.withOpacity(0.5)),

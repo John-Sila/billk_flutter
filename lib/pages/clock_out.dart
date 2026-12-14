@@ -8,6 +8,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
+import 'package:billkmotolinkltd/utils/week_utils.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class ClockOut extends StatefulWidget {
   const ClockOut({super.key});
@@ -47,7 +49,7 @@ class _ClockOutState extends State<ClockOut> {
     'Data Bundles': false,
     'Lunch': false,
     'Police': false,
-    'Taxes': false,
+    'Bike Repair': false,
     'Bike Cleaning': false,
     'Other': false,
   };
@@ -91,7 +93,7 @@ class _ClockOutState extends State<ClockOut> {
     final isNight = activeShift == 'night';
     final Color color = activeShift == null
         ? Colors.blueGrey
-        : (isNight ? Colors.indigo[400]! : Colors.amber[800]!);
+        : (isNight ? AppTheme.accent : Colors.amber[800]!);
 
     return Container(
       width: double.infinity,
@@ -130,7 +132,7 @@ class _ClockOutState extends State<ClockOut> {
                 const SizedBox(height: 2),
                 Text(
                   activeBike ?? 'Bike not recorded',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: AppTheme.heading(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -300,18 +302,7 @@ class _ClockOutState extends State<ClockOut> {
     return true;
   }
 
-  String getWeekLabel(DateTime date) {
-    // Compute ISO week number
-    int dayOfYear = int.parse(DateFormat("D").format(date));
-    int weekNumber = ((dayOfYear - date.weekday + 10) / 7).floor();
-
-    // Compute start and end of week (Monday to Sunday)
-    final firstDayOfWeek = date.subtract(Duration(days: date.weekday - 1));
-    final lastDayOfWeek = firstDayOfWeek.add(const Duration(days: 6));
-
-    final formatter = DateFormat("dd MMM yyyy");
-    return "Week $weekNumber (${formatter.format(firstDayOfWeek)} to ${formatter.format(lastDayOfWeek)})";
-  }
+  String getWeekLabel(DateTime date) => WeekUtils.weekLabel(date);
 
   void showClockOutConfirmationDialog() {
     final localTheme = Theme.of(context);
@@ -740,14 +731,14 @@ class _ClockOutState extends State<ClockOut> {
       child:Scaffold(
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // greeting
                 Text(
                   getGreeting(),
-                  style: const TextStyle(
+                  style: AppTheme.heading(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
@@ -790,7 +781,7 @@ class _ClockOutState extends State<ClockOut> {
 
                 Text(
                   "Deviation: KSh ${deviation.toStringAsFixed(2)}",
-                  style: TextStyle(
+                  style: AppTheme.heading(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: deviation < 0 ? Colors.red : Colors.green,
@@ -862,7 +853,7 @@ class _ClockOutState extends State<ClockOut> {
                 ),
                 const SizedBox(height: 20),
 
-                const Text("Expenses", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                Text("Expenses", style: AppTheme.heading(fontSize: 16, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
 
                 // Expenses checkboxes
@@ -912,7 +903,7 @@ class _ClockOutState extends State<ClockOut> {
                                 ),
                                 prefixIcon: Icon(
                                   Icons.attach_money_outlined,
-                                  color: expensesChecked[key] ?? false ? Colors.blue[600]! : Colors.grey[400]!,
+                                  color: expensesChecked[key] ?? false ? AppTheme.brand : Colors.grey[400]!,
                                 ),
                                 contentPadding: const EdgeInsets.symmetric(
                                   horizontal: 20,
@@ -933,7 +924,7 @@ class _ClockOutState extends State<ClockOut> {
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(16),
                                   borderSide: const BorderSide(
-                                    color: Colors.blue,
+                                    color: AppTheme.brand,
                                     width: 2,
                                   ),
                                 ),
@@ -987,7 +978,7 @@ class _ClockOutState extends State<ClockOut> {
                         ),
                         prefixIcon: Icon(
                           Icons.description_outlined,
-                          color: Colors.blue[600],
+                          color: AppTheme.brand,
                           size: 24,
                         ),
                         contentPadding: const EdgeInsets.symmetric(
@@ -1005,7 +996,7 @@ class _ClockOutState extends State<ClockOut> {
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
                           borderSide: BorderSide(
-                            color: Colors.blue[600]!,
+                            color: AppTheme.brand,
                             width: 2,
                           ),
                         ),
@@ -1045,7 +1036,7 @@ class _ClockOutState extends State<ClockOut> {
                 // Net Income
                 Text(
                   "Net Income: KSh ${netIncome.toStringAsFixed(2)}",
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: AppTheme.heading(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 24),
 
@@ -1119,7 +1110,7 @@ Widget _buildTextField({
     decoration: InputDecoration(
       labelText: label,
       hintText: hint,
-      prefixIcon: Icon(icon, color: Colors.blue[600]),
+      prefixIcon: Icon(icon, color: AppTheme.brand),
       filled: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       border: OutlineInputBorder(
@@ -1132,7 +1123,7 @@ Widget _buildTextField({
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+        borderSide: BorderSide(color: AppTheme.brand, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -1165,7 +1156,7 @@ Widget _buildDropdownField<T>({
     decoration: InputDecoration(
       labelText: label,
       hintText: hint,
-      prefixIcon: Icon(icon, color: Colors.blue[600]),
+      prefixIcon: Icon(icon, color: AppTheme.brand),
       filled: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       border: OutlineInputBorder(
@@ -1178,7 +1169,7 @@ Widget _buildDropdownField<T>({
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+        borderSide: BorderSide(color: AppTheme.brand, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -1186,4 +1177,4 @@ Widget _buildDropdownField<T>({
       ),
     ),
   );
-}
+}

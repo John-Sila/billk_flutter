@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class TermsAndConditions extends StatelessWidget {
   const TermsAndConditions({super.key});
@@ -10,9 +11,9 @@ class TermsAndConditions extends StatelessWidget {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Terms & Conditions',
-          style: TextStyle(
+          style: AppTheme.heading(
             fontWeight: FontWeight.w700,
             fontSize: 20,
           ),
@@ -26,14 +27,14 @@ class TermsAndConditions extends StatelessWidget {
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+              padding: const EdgeInsets.fromLTRB(10, 20, 10, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Header
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(28),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
@@ -108,7 +109,7 @@ class TermsAndConditions extends StatelessWidget {
                   const SizedBox(height: 40),
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primaryContainer?.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(20),
@@ -230,7 +231,7 @@ class TermsAndConditions extends StatelessWidget {
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                       color: theme.colorScheme.primary,
-                    ) ?? const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                    ) ?? AppTheme.heading(fontWeight: FontWeight.w700, fontSize: 16),
                   ),
                 ),
               ],
@@ -240,7 +241,7 @@ class TermsAndConditions extends StatelessWidget {
           
           // Section Body
           Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               borderRadius: BorderRadius.circular(20),

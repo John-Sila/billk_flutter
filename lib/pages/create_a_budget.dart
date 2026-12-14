@@ -1,6 +1,7 @@
 import 'package:billkmotolinkltd/services/toast_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class CreateBudget extends StatefulWidget {
   const CreateBudget({super.key});
@@ -182,14 +183,14 @@ class _CreateBudgetState extends State<CreateBudget> {
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Header
-              const Text(
+              Text(
                 'New Budget',
-                style: TextStyle(
+                style: AppTheme.heading(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
                 ),
@@ -210,7 +211,7 @@ class _CreateBudgetState extends State<CreateBudget> {
                 decoration: InputDecoration(
                   labelText: 'Budget Title',
                   hintText: 'e.g. Contemporary Operations Budget',
-                  prefixIcon: Icon(Icons.edit_outlined, color: Colors.blue[600]),
+                  prefixIcon: Icon(Icons.edit_outlined, color: AppTheme.brand),
                   filled: true,
                   contentPadding:
                       const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
@@ -224,7 +225,7 @@ class _CreateBudgetState extends State<CreateBudget> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+                    borderSide: BorderSide(color: AppTheme.brand, width: 2),
                   ),
                 ),
               ),
@@ -234,9 +235,9 @@ class _CreateBudgetState extends State<CreateBudget> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Budget Items',
-                    style: TextStyle(
+                    style: AppTheme.heading(
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                     ),
@@ -245,10 +246,10 @@ class _CreateBudgetState extends State<CreateBudget> {
                     children: [
                       IconButton.filledTonal(
                         style: IconButton.styleFrom(
-                          backgroundColor: Colors.blue[50],
+                          backgroundColor: AppTheme.brandSoft,
                         ),
                         onPressed: _addRow,
-                        icon: Icon(Icons.add, color: Colors.blue[700]),
+                        icon: Icon(Icons.add, color: AppTheme.brandDeep),
                         tooltip: 'Add item',
                       ),
                       const SizedBox(width: 8),
@@ -319,7 +320,7 @@ class _CreateBudgetState extends State<CreateBudget> {
                             child: Text(
                               '${index + 1}',
                               style: TextStyle(
-                                color: Colors.blue[700],
+                                color: AppTheme.brandDeep,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -347,7 +348,7 @@ class _CreateBudgetState extends State<CreateBudget> {
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(14),
                                   borderSide: BorderSide(
-                                      color: Colors.blue[600]!, width: 2),
+                                      color: AppTheme.brand, width: 2),
                                 ),
                               ),
                             ),
@@ -378,7 +379,7 @@ class _CreateBudgetState extends State<CreateBudget> {
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(14),
                                   borderSide: BorderSide(
-                                      color: Colors.blue[600]!, width: 2),
+                                      color: AppTheme.brand, width: 2),
                                 ),
                               ),
                             ),
@@ -441,7 +442,7 @@ class _CreateBudgetState extends State<CreateBudget> {
                 child: ElevatedButton.icon(
                   onPressed: (_budgetErrorText != null || _isLoadingStatus) ? null : postBudget,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue[600],
+                    backgroundColor: AppTheme.brand,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
@@ -449,9 +450,9 @@ class _CreateBudgetState extends State<CreateBudget> {
                     elevation: 0,
                   ),
                   icon: const Icon(Icons.send_rounded),
-                  label: const Text(
+                  label: Text(
                     'Post Budget',
-                    style: TextStyle(
+                    style: AppTheme.heading(
                       fontSize: 17,
                       fontWeight: FontWeight.bold,
                     ),

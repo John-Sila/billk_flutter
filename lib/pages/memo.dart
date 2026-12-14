@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class CreateMemo extends StatefulWidget {
   const CreateMemo({super.key});
@@ -113,7 +114,7 @@ class _CreateMemoState extends State<CreateMemo> {
       barrierDismissible: false,
       builder: (context) => Dialog(
         backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(24),
+        insetPadding: const EdgeInsets.all(14),
         child: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -164,8 +165,8 @@ class _CreateMemoState extends State<CreateMemo> {
 
               // Preview Card
               Container(
-                margin: const EdgeInsets.symmetric(horizontal: 24),
-                padding: const EdgeInsets.all(20),
+                margin: const EdgeInsets.symmetric(horizontal: 10),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(16),
@@ -203,7 +204,7 @@ class _CreateMemoState extends State<CreateMemo> {
 
               // Title Preview
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Text(
                   title,
                   style: theme.textTheme.headlineSmall?.copyWith(
@@ -219,7 +220,7 @@ class _CreateMemoState extends State<CreateMemo> {
 
               // Action Buttons
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                padding: const EdgeInsets.fromLTRB(10, 0, 10, 24),
                 child: Row(
                   children: [
                     Expanded(
@@ -339,14 +340,14 @@ class _CreateMemoState extends State<CreateMemo> {
           children: [
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                padding: const EdgeInsets.fromLTRB(8, 20, 8, 24),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Header
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(24),
+                      padding: const EdgeInsets.all(14),
                       margin: const EdgeInsets.only(bottom: 32),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
@@ -370,7 +371,7 @@ class _CreateMemoState extends State<CreateMemo> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('New Announcement', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800)),
+                                Text('New Announcement', style: AppTheme.heading(fontSize: 24, fontWeight: FontWeight.w800)),
                                 Text('Send memo to your team', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurface.withValues(alpha: 0.6))),
                               ],
                             ),
@@ -498,7 +499,7 @@ class _CreateMemoState extends State<CreateMemo> {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            padding: const EdgeInsets.fromLTRB(10, 12, 10, 20),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 300),
               height: _isPosting ? 70 : 65,
@@ -520,7 +521,7 @@ class _CreateMemoState extends State<CreateMemo> {
                           Text('Posting...', style: TextStyle(fontWeight: FontWeight.w600)),
                         ],
                       )
-                    : const Text('Post Memo', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    : Text('Post Memo', style: AppTheme.heading(fontSize: 18, fontWeight: FontWeight.w700)),
               ),
             ),
           ),
@@ -606,7 +607,7 @@ class _CreateMemoState extends State<CreateMemo> {
         GestureDetector(
           onTap: onTap,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 20),
             decoration: BoxDecoration(
               color: surfaceColor,
               borderRadius: BorderRadius.circular(20),

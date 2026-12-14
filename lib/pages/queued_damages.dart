@@ -1,6 +1,7 @@
 import 'package:billkmotolinkltd/services/toast_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class QueuedDamages extends StatelessWidget {
   const QueuedDamages({super.key});
@@ -167,7 +168,7 @@ class QueuedDamages extends StatelessWidget {
             final bikeDocs = snapshot.data!.docs;
 
             return ListView.separated(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               itemCount: bikeDocs.length,
               separatorBuilder: (_, __) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
@@ -369,7 +370,7 @@ class QueuedDamages extends StatelessWidget {
                                                   ),
                                                   _stateChip(
                                                     confirmed ? 'Confirmed' : 'Unconfirmed',
-                                                    confirmed ? Colors.green : Colors.blue,
+                                                    confirmed ? Colors.green : AppTheme.brand,
                                                   ),
                                                 ],
                                               ),
@@ -434,4 +435,4 @@ class QueuedDamages extends StatelessWidget {
       ),
     );
   }
-}
+}

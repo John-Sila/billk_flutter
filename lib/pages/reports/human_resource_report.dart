@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class HumanResourceReports extends StatefulWidget {
   const HumanResourceReports({super.key});
@@ -231,7 +232,7 @@ class _HumanResourceReportsState extends State<HumanResourceReports> {
       builder: (context) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         child: Container(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             gradient: LinearGradient(
               colors: [Colors.red[50]!, Colors.red[100]!],
@@ -245,7 +246,7 @@ class _HumanResourceReportsState extends State<HumanResourceReports> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: Colors.red.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
@@ -259,7 +260,7 @@ class _HumanResourceReportsState extends State<HumanResourceReports> {
               const SizedBox(height: 20),
               Text(
                 'Insufficient Funds',
-                style: TextStyle(
+                style: AppTheme.heading(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                   color: Colors.red[800],
@@ -316,7 +317,7 @@ class _HumanResourceReportsState extends State<HumanResourceReports> {
         ),
         body: Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(14),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -390,14 +391,14 @@ class _HumanResourceReportsState extends State<HumanResourceReports> {
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Header
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
@@ -486,7 +487,7 @@ class _HumanResourceReportsState extends State<HumanResourceReports> {
             // Total Amount
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 color: theme.cardColor,
                 borderRadius: BorderRadius.circular(20),
@@ -570,7 +571,7 @@ class _HumanResourceReportsState extends State<HumanResourceReports> {
                 children: [
                   // Header Row
                   Container(
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primaryContainer.withValues(alpha: 0.2),
                       borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
@@ -581,7 +582,7 @@ class _HumanResourceReportsState extends State<HumanResourceReports> {
                           flex: 2,
                           child: Text(
                             'Item',
-                            style: TextStyle(
+                            style: AppTheme.heading(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                               color: theme.colorScheme.onPrimaryContainer,
@@ -592,7 +593,7 @@ class _HumanResourceReportsState extends State<HumanResourceReports> {
                           child: Text(
                             'Amount',
                             textAlign: TextAlign.end,
-                            style: TextStyle(
+                            style: AppTheme.heading(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                               color: theme.colorScheme.onPrimaryContainer,
@@ -604,7 +605,7 @@ class _HumanResourceReportsState extends State<HumanResourceReports> {
                   ),
                   // Items
                   ...items.entries.map((e) => Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
                         decoration: BoxDecoration(
                           border: Border(
                             top: BorderSide(
@@ -630,7 +631,7 @@ class _HumanResourceReportsState extends State<HumanResourceReports> {
                               child: Text(
                                 'KSh ${NumberFormat('#,###').format(e.value)}',
                                 textAlign: TextAlign.end,
-                                style: TextStyle(
+                                style: AppTheme.heading(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                   color: theme.colorScheme.onSurface,
@@ -695,7 +696,7 @@ class _HumanResourceReportsState extends State<HumanResourceReports> {
             : Icon(icon, size: 20),
         label: Text(
           label,
-          style: const TextStyle(
+          style: AppTheme.heading(
             fontSize: 16,
             fontWeight: FontWeight.bold,
           ),

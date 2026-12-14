@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class CalendarOfEvents extends StatefulWidget {
   const CalendarOfEvents({super.key});
@@ -45,7 +46,7 @@ class _CalendarOfEventsState extends State<CalendarOfEvents> {
             // ✅ Premium Header with Stats
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
@@ -75,9 +76,9 @@ class _CalendarOfEventsState extends State<CalendarOfEvents> {
                     color: Colors.white,
                   ),
                   const SizedBox(height: 16),
-                  const Text(
+                  Text(
                     'Company Events',
-                    style: TextStyle(
+                    style: AppTheme.heading(
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
@@ -142,7 +143,7 @@ class _CalendarOfEventsState extends State<CalendarOfEvents> {
                   }
 
                   return ListView.builder(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
                     itemCount: snapshot.data!.docs.length,
                     itemBuilder: (context, index) {
                       final eventDoc = snapshot.data!.docs[index];
@@ -200,7 +201,7 @@ class EventCard extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         color: isDark ? Colors.grey[850] : Colors.white,
         child: Padding(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

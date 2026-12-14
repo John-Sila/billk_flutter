@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:intl/intl.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class Polls extends StatefulWidget {
   const Polls({super.key});
@@ -296,7 +297,7 @@ class _PollsState extends State<Polls> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(24),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
                       shape: BoxShape.circle,
@@ -329,7 +330,7 @@ class _PollsState extends State<Polls> {
               color: theme.colorScheme.primary,
               backgroundColor: theme.colorScheme.surface,
               child: ListView.builder(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 itemCount: activePolls.length,
                 itemBuilder: (context, index) {
                   final poll = activePolls[index];
@@ -357,7 +358,7 @@ class _PollsState extends State<Polls> {
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.all(24),
+                            padding: const EdgeInsets.all(14),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -479,21 +480,21 @@ class _PollsState extends State<Polls> {
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                                             decoration: BoxDecoration(
-                                              color: Colors.blue.withValues(alpha: 0.2),
+                                              color: AppTheme.brand.withValues(alpha: 0.2),
                                               borderRadius: BorderRadius.circular(20),
-                                              border: Border.all(color: Colors.blue.withValues(alpha: 0.4)),
+                                              border: Border.all(color: AppTheme.brand.withValues(alpha: 0.4)),
                                             ),
                                             child: Row(
                                               mainAxisSize: MainAxisSize.min,
                                               children: [
-                                                Icon(Icons.how_to_vote, size: 14, color: Colors.blue),
+                                                Icon(Icons.how_to_vote, size: 14, color: AppTheme.brand),
                                                 const SizedBox(width: 4),
                                                 Text(
                                                   '$voteCount',
                                                   style: const TextStyle(
                                                     fontSize: 13,
                                                     fontWeight: FontWeight.w600,
-                                                    color: Colors.blue,
+                                                    color: AppTheme.brand,
                                                   ),
                                                 ),
                                               ],
@@ -550,22 +551,22 @@ class _PollsState extends State<Polls> {
                                     child: Container(
                                       padding: const EdgeInsets.all(16),
                                       decoration: BoxDecoration(
-                                        color: Colors.blue.withValues(alpha: 0.1),
+                                        color: AppTheme.brand.withValues(alpha: 0.1),
                                         borderRadius: BorderRadius.circular(16),
-                                        border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
+                                        border: Border.all(color: AppTheme.brand.withValues(alpha: 0.3)),
                                       ),
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Row(
                                             children: [
-                                              Icon(Icons.people_alt, color: Colors.blue, size: 20),
+                                              Icon(Icons.people_alt, color: AppTheme.brand, size: 20),
                                               const SizedBox(width: 8),
                                               Text(
                                                 'Voted (${(poll['votedUserNames'] as List).length})',
                                                 style: theme.textTheme.titleSmall?.copyWith(
                                                   fontWeight: FontWeight.w700,
-                                                  color: Colors.blue,
+                                                  color: AppTheme.brand,
                                                 ),
                                               ),
                                             ],
@@ -585,7 +586,7 @@ class _PollsState extends State<Polls> {
                                                               fontWeight: FontWeight.w600,
                                                             ),
                                                           ),
-                                                          backgroundColor: Colors.blue.withValues(alpha: 0.2),
+                                                          backgroundColor: AppTheme.brand.withValues(alpha: 0.2),
                                                           shape: RoundedRectangleBorder(
                                                             borderRadius: BorderRadius.circular(20),
                                                           ),

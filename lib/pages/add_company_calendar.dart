@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:add_2_calendar/add_2_calendar.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class AddToCalendar extends StatefulWidget {
   const AddToCalendar({super.key});
@@ -37,7 +38,7 @@ class _AddToCalendarState extends State<AddToCalendar> {
       lastDate: DateTime.now().add(const Duration(days: 365)),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(primary: Colors.blue),
+          colorScheme: const ColorScheme.light(primary: AppTheme.brand),
         ),
         child: child!,
       ),
@@ -51,7 +52,7 @@ class _AddToCalendarState extends State<AddToCalendar> {
       initialTime: TimeOfDay.fromDateTime(DateTime.now()), // ✅ Current time
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(primary: Colors.blue),
+          colorScheme: const ColorScheme.light(primary: AppTheme.brand),
         ),
         child: child!,
       ),
@@ -67,7 +68,7 @@ class _AddToCalendarState extends State<AddToCalendar> {
       ),
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: const ColorScheme.light(primary: Colors.blue),
+          colorScheme: const ColorScheme.light(primary: AppTheme.brand),
         ),
         child: child!,
       ),
@@ -159,14 +160,14 @@ class _AddToCalendarState extends State<AddToCalendar> {
       backgroundColor: isDark ? Colors.grey[900] : Colors.grey[50],
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Form(
             key: _formKey,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(32),
+                  padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [
@@ -193,9 +194,9 @@ class _AddToCalendarState extends State<AddToCalendar> {
                         color: Colors.white,
                       ),
                       const SizedBox(height: 16),
-                      const Text(
+                      Text(
                         'Schedule Company Event',
-                        style: TextStyle(
+                        style: AppTheme.heading(
                           fontSize: 24,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
@@ -298,9 +299,9 @@ class _AddToCalendarState extends State<AddToCalendar> {
                       elevation: 8,
                       shadowColor: theme.primaryColor.withValues(alpha: 0.4),
                     ),
-                    child: const Text(
+                    child: Text(
                       'Add to Calendar',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                      style: AppTheme.heading(fontSize: 18, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ),

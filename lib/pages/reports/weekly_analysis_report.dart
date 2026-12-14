@@ -4,6 +4,8 @@ import 'dart:ui' show FontFeature;
 import 'package:billkmotolinkltd/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:billkmotolinkltd/services/weekly_data_service.dart';
+import 'package:billkmotolinkltd/widgets/app_charts.dart';
 
 class WeeklyAnalysisReport extends StatefulWidget {
   const WeeklyAnalysisReport({super.key});
@@ -63,11 +65,10 @@ class _WeeklyAnalysisReportState extends State<WeeklyAnalysisReport> {
 
   Future<void> _fetchWeeks() async {
     try {
-      final snapshot = await _firestore.collection('deviations').get();
-      Map<String, dynamic> weeks = {};
-      for (var doc in snapshot.docs) {
-        weeks[doc.id] = doc.data();
-      }
+      // Derived from riders' real clock-outs (+ stored deviations) so a
+      // clock-out can never be missing here while it shows in daily reports.
+      final Map<String, dynamic> weeks =
+          Map<String, dynamic>.from(await WeeklyDataService.loadWeeks(firestore: _firestore));
       if (mounted) {
         setState(() {
           _weeksData = weeks;
@@ -134,7 +135,7 @@ class _WeeklyAnalysisReportState extends State<WeeklyAnalysisReport> {
     : sortedWeeks.isEmpty
         ? _buildEmptyState(context)
         : ListView.builder(
-            padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 24),
             itemCount: sortedWeeks.length,
             itemBuilder: (context, weekIndex) {
               final weekEntry = sortedWeeks[weekIndex];  // ✅ Direct index access
@@ -155,7 +156,7 @@ class _WeeklyAnalysisReportState extends State<WeeklyAnalysisReport> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.all(40),
+            padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
               shape: BoxShape.circle,
@@ -176,7 +177,7 @@ class _WeeklyAnalysisReportState extends State<WeeklyAnalysisReport> {
           ),
           const SizedBox(height: 12),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 64),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Text(
               'Weekly deviation analysis will appear here when data is available.',
               textAlign: TextAlign.center,
@@ -209,13 +210,11 @@ class _WeeklyAnalysisReportState extends State<WeeklyAnalysisReport> {
         border: Border.all(color: scheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 4, color: scheme.primary),
-            Expanded(
-              child: Theme(
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: scheme.primary, width: 4)),
+        ),
+        child: Theme(
                 data: theme.copyWith(dividerColor: Colors.transparent),
                 child: ExpansionTile(
                   tilePadding: const EdgeInsets.fromLTRB(14, 4, 12, 4),
@@ -238,13 +237,57 @@ class _WeeklyAnalysisReportState extends State<WeeklyAnalysisReport> {
                       ),
                     ),
                   ),
-                  children: usersMap.entries.map(_buildUserCard).toList(),
+                  children: [
+                    _buildWeekChart(usersMap),
+                    ...usersMap.entries.map(_buildUserCard),
+                  ],
                 ),
               ),
-            ),
-          ],
-        ),
       ),
+    );
+  }
+
+  static const List<String> _weekdays = [
+    'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
+  ];
+
+  double _n(dynamic v) => v is num ? v.toDouble() : (double.tryParse('$v') ?? 0);
+
+  /// Gross (bars) + net (line) per weekday, summed over the given riders.
+  Widget _dailyCombo(Iterable<Map<String, dynamic>> riderDays, {String title = 'Daily income', String? subtitle}) {
+    final gross = List<double>.filled(7, 0);
+    final net = List<double>.filled(7, 0);
+    for (final days in riderDays) {
+      for (var i = 0; i < 7; i++) {
+        final d = days[_weekdays[i]];
+        if (d is Map) {
+          gross[i] += _n(d['grossIncome']);
+          net[i] += _n(d['netIncome']);
+        }
+      }
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return ChartCard(
+      title: title,
+      subtitle: subtitle,
+      height: 180,
+      legend: [
+        LegendItem('Gross', scheme.primary),
+        LegendItem('Net', scheme.secondary, isLine: true),
+      ],
+      child: AppComboChart(
+        labels: const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+        bars: ChartSeries('Gross', gross),
+        line: ChartSeries('Net', net),
+      ),
+    );
+  }
+
+  Widget _buildWeekChart(Map<String, dynamic> usersMap) {
+    return _dailyCombo(
+      usersMap.values.whereType<Map>().map((m) => Map<String, dynamic>.from(m)),
+      title: 'Team income by day',
+      subtitle: 'All riders combined',
     );
   }
 
@@ -327,6 +370,7 @@ class _WeeklyAnalysisReportState extends State<WeeklyAnalysisReport> {
             ),
           ),
           children: [
+            _dailyCombo([daysMap], title: 'This rider by day'),
             _buildUserDataTable(daysMap, totalGross, totalNet, totalGrossDev, totalNetGrossDiff),
           ],
         ),
@@ -449,9 +493,23 @@ class _WeeklyAnalysisReportState extends State<WeeklyAnalysisReport> {
             children: [
               cell(
                 0,
-                Text(
-                  dayEntry.key,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      dayEntry.key,
+                      style: AppTheme.heading(fontSize: 12.5, fontWeight: FontWeight.w700),
+                    ),
+                    if (mapData['date'] != null)
+                      Text(
+                        '${mapData['date']}${mapData['isCorrection'] == true ? '  · corrected' : ''}',
+                        style: AppTheme.body(
+                          fontSize: 9.5,
+                          color: mapData['isCorrection'] == true ? scheme.tertiary : scheme.onSurfaceVariant,
+                        ),
+                      ),
+                  ],
                 ),
                 align: Alignment.centerLeft,
               ),

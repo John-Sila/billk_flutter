@@ -2,6 +2,7 @@ import 'package:billkmotolinkltd/services/toast_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class CreatePoll extends StatefulWidget {
   const CreatePoll({super.key});
@@ -141,7 +142,7 @@ class _CreatePollState extends State<CreatePoll> {
               spacing: 4,
               children: eligibleRanks.map((rank) => Chip(
                 label: Text(rank, style: const TextStyle(fontSize: 12)),
-                backgroundColor: Colors.blue.withValues(alpha: 0.1),
+                backgroundColor: AppTheme.brand.withValues(alpha: 0.1),
               )).toList(),
             ),
             const SizedBox(height: 12),
@@ -254,7 +255,7 @@ class _CreatePollState extends State<CreatePoll> {
       backgroundColor: theme.colorScheme.surface,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Card(
             elevation: 6,
             shape: RoundedRectangleBorder(
@@ -447,7 +448,7 @@ class _CreatePollState extends State<CreatePoll> {
                           : const Icon(Icons.send_rounded),
                       label: Text(
                         _isSubmitting ? 'Posting...' : 'Create Poll',
-                        style: const TextStyle(
+                        style: AppTheme.heading(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                         ),

@@ -34,7 +34,7 @@ class Reports extends StatelessWidget {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(6, 4, 6, 14),

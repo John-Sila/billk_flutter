@@ -5,6 +5,7 @@ import 'dart:ui';
 import 'package:battery_plus/battery_plus.dart';
 import 'package:billkmotolinkltd/services/notifier.dart';
 import 'package:billkmotolinkltd/theme/app_theme.dart';
+import 'package:billkmotolinkltd/widgets/app_charts.dart';
 import 'package:billkmotolinkltd/services/toast_service.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -16,7 +17,16 @@ import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 class Dashboard extends StatefulWidget {
-  const Dashboard({super.key});
+  /// The dashboard draws its own edge-to-edge header, so the shell hands it
+  /// the drawer and notification controls.
+  final VoidCallback onMenu;
+  final Widget notificationButton;
+
+  const Dashboard({
+    super.key,
+    required this.onMenu,
+    required this.notificationButton,
+  });
 
   @override
   State<Dashboard> createState() => _DashboardState();
@@ -40,9 +50,7 @@ class _DashboardState extends State<Dashboard> {
   Map<String, dynamic>? _currentMemo;
   Timer? _expiredEventsTimer;
 
-  static const Color _heroTop = Color(0xFF0E5F57);
-  static const Color _heroBottom = Color(0xFF06302C);
-  static const double _heroExpanded = 250;
+  static const double _heroExpanded = 270;
 
 
 
@@ -563,7 +571,7 @@ class _DashboardState extends State<Dashboard> {
                             ),
                             Expanded(
                               child: SingleChildScrollView(
-                                padding: const EdgeInsets.all(20),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -671,6 +679,11 @@ class _DashboardState extends State<Dashboard> {
     if (_loading) {
       return Scaffold(
         backgroundColor: theme.colorScheme.surface,
+        appBar: AppBar(
+          backgroundColor: theme.colorScheme.surface,
+          leading: _menuButton(),
+          actions: [widget.notificationButton],
+        ),
         body: Center(
           child: CircularProgressIndicator(
             color: theme.colorScheme.primary,
@@ -684,15 +697,20 @@ class _DashboardState extends State<Dashboard> {
     if (_error != null) {
       return Scaffold(
         backgroundColor: theme.colorScheme.surface,
+        appBar: AppBar(
+          backgroundColor: theme.colorScheme.surface,
+          leading: _menuButton(),
+          actions: [widget.notificationButton],
+        ),
         body: Center(
           child: Container(
             constraints: const BoxConstraints(maxWidth: 400),
-            padding: const EdgeInsets.all(32),
+            padding: const EdgeInsets.all(20),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
                       colors: [Colors.red.withValues(alpha: 0.1), Colors.red.withValues(alpha: 0.05)],
@@ -732,7 +750,7 @@ class _DashboardState extends State<Dashboard> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: theme.colorScheme.primary,
                     foregroundColor: theme.colorScheme.onPrimary,
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     elevation: 0,
                     shadowColor: theme.colorScheme.primary.withValues(alpha: 0.3),
@@ -753,6 +771,8 @@ class _DashboardState extends State<Dashboard> {
     final now = DateTime.now();
     final hour = now.hour;
     String greeting = _getGreeting(hour);
+    final topInset = MediaQuery.of(context).padding.top;
+    final bottomInset = MediaQuery.of(context).padding.bottom;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
@@ -763,24 +783,28 @@ class _DashboardState extends State<Dashboard> {
             onRefresh: _loadAll,
             color: theme.colorScheme.primary,
             backgroundColor: theme.colorScheme.surface,
+            edgeOffset: topInset,
             child: CustomScrollView(
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
               slivers: [
                 // Hero: flat brand gradient, greeting + name, collapses to a slim bar
                 SliverAppBar(
                   expandedHeight: _heroExpanded,
-                  floating: true,
-                  snap: true,
                   pinned: true,
-                  collapsedHeight: kToolbarHeight,
-                  automaticallyImplyLeading: false,
-                  backgroundColor: _heroBottom,
+                  leading: _menuButton(),
+                  actions: [widget.notificationButton],
+                  systemOverlayStyle: AppTheme.overlayFor(theme.brightness),
+                  backgroundColor: theme.colorScheme.surfaceContainerLow,
                   surfaceTintColor: Colors.transparent,
-                  foregroundColor: Colors.white,
+                  foregroundColor: theme.colorScheme.onSurface,
                   elevation: 0,
                   scrolledUnderElevation: 0,
                   flexibleSpace: LayoutBuilder(
                     builder: (context, constraints) {
-                      final t = ((_heroExpanded - constraints.maxHeight) /
+                      // Max extent includes the status bar.
+                      final t = ((topInset + _heroExpanded - constraints.maxHeight) /
                               (_heroExpanded - kToolbarHeight))
                           .clamp(0.0, 1.0);
                       final expandedOpacity = (1 - t * 1.8).clamp(0.0, 1.0);
@@ -790,13 +814,9 @@ class _DashboardState extends State<Dashboard> {
                       return Stack(
                         fit: StackFit.expand,
                         children: [
-                          const DecoratedBox(
+                          DecoratedBox(
                             decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                colors: [_heroTop, _heroBottom],
-                              ),
+                              gradient: AppTheme.surfaceHeaderGradient(theme),
                             ),
                           ),
                           Positioned(
@@ -807,7 +827,7 @@ class _DashboardState extends State<Dashboard> {
                               height: 190,
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: Colors.white.withValues(alpha: 0.05 * expandedOpacity),
+                                color: theme.colorScheme.primary.withValues(alpha: 0.07 * expandedOpacity),
                               ),
                             ),
                           ),
@@ -830,13 +850,13 @@ class _DashboardState extends State<Dashboard> {
                                       padding: const EdgeInsets.all(3),
                                       decoration: BoxDecoration(
                                         shape: BoxShape.circle,
-                                        color: Colors.white.withValues(alpha: 0.22),
+                                        color: theme.colorScheme.surfaceContainerHighest,
                                       ),
                                       child: CircleAvatar(
                                         backgroundColor: theme.colorScheme.primaryContainer,
                                         child: Text(
                                           userName.isNotEmpty ? userName[0].toUpperCase() : '?',
-                                          style: TextStyle(
+                                          style: AppTheme.heading(
                                             fontSize: 28,
                                             fontWeight: FontWeight.w800,
                                             color: theme.colorScheme.onPrimaryContainer,
@@ -849,7 +869,7 @@ class _DashboardState extends State<Dashboard> {
                                   Text(
                                     greeting,
                                     style: TextStyle(
-                                      color: Colors.white.withValues(alpha: 0.72),
+                                      color: theme.colorScheme.onSurfaceVariant,
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
                                       letterSpacing: 0.4,
@@ -857,7 +877,7 @@ class _DashboardState extends State<Dashboard> {
                                   ),
                                   const SizedBox(height: 2),
                                   Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                                    padding: const EdgeInsets.symmetric(horizontal: 10),
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
@@ -866,8 +886,8 @@ class _DashboardState extends State<Dashboard> {
                                             userName,
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
-                                              color: Colors.white,
+                                            style: AppTheme.heading(
+                                              color: theme.colorScheme.onSurface,
                                               fontSize: 24,
                                               fontWeight: FontWeight.w800,
                                               letterSpacing: -0.5,
@@ -887,13 +907,13 @@ class _DashboardState extends State<Dashboard> {
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(alpha: 0.14),
+                                      color: theme.colorScheme.surfaceContainerHighest,
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Text(
                                       userRank.toUpperCase(),
-                                      style: const TextStyle(
-                                        color: Colors.white,
+                                      style: AppTheme.body(
+                                        color: theme.colorScheme.onSurfaceVariant,
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
                                         letterSpacing: 1.1,
@@ -905,23 +925,23 @@ class _DashboardState extends State<Dashboard> {
                             ),
                           ),
 
-                          // Collapsed: just the name
+                          // Collapsed: page title, fades in on scroll
                           Positioned(
-                            left: 20,
-                            right: 20,
-                            top: 0,
+                            left: 56,
+                            right: 72,
+                            top: topInset,
                             height: kToolbarHeight,
                             child: Opacity(
                               opacity: collapsedOpacity,
                               child: Align(
                                 alignment: Alignment.centerLeft,
                                 child: Text(
-                                  '$greeting, ${userName.split(' ').first}',
+                                  'Dashboard',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 16,
+                                  style: AppTheme.heading(
+                                    color: theme.colorScheme.onSurface,
+                                    fontSize: 18,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
@@ -929,22 +949,6 @@ class _DashboardState extends State<Dashboard> {
                             ),
                           ),
 
-                          // Rounded lip into the page
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: -1,
-                            child: Opacity(
-                              opacity: 1 - t,
-                              child: Container(
-                                height: 22,
-                                decoration: BoxDecoration(
-                                  color: theme.scaffoldBackgroundColor,
-                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
-                                ),
-                              ),
-                            ),
-                          ),
                         ],
                       );
                     },
@@ -954,7 +958,7 @@ class _DashboardState extends State<Dashboard> {
                 // CONTENT
                 SliverToBoxAdapter(
                   child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                    padding: EdgeInsets.fromLTRB(12, 4, 12, 24 + bottomInset),
                     child: Column(
                       children: [
                         // Events Section
@@ -989,6 +993,12 @@ class _DashboardState extends State<Dashboard> {
 
 
   }
+
+  Widget _menuButton() => IconButton(
+        icon: const Icon(Icons.menu_rounded),
+        tooltip: 'Open menu',
+        onPressed: widget.onMenu,
+      );
 
   // HELPER
   String _getGreeting(int hour) {
@@ -1066,7 +1076,7 @@ class _DashboardState extends State<Dashboard> {
                     children: [
                       Text(
                         DateFormat('dd').format(dt),
-                        style: TextStyle(
+                        style: AppTheme.heading(
                           fontSize: 21,
                           fontWeight: FontWeight.w800,
                           height: 1.05,
@@ -1377,7 +1387,7 @@ class _DashboardState extends State<Dashboard> {
                 alignment: Alignment.centerLeft,
                 child: Text(
                   f[1] as String,
-                  style: TextStyle(
+                  style: AppTheme.heading(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     letterSpacing: -0.4,
@@ -1570,18 +1580,15 @@ class _DashboardState extends State<Dashboard> {
         }
         
         final data = snapshot.data!.data() as Map<String, dynamic>? ?? {};
-        return SingleChildScrollView(
-          padding: EdgeInsets.zero,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildPerformanceSection(data['monthly_incomes'] ?? {}, theme, true),
-              const SizedBox(height: 12),
-              _buildPerformanceSection(data['annual_incomes'] ?? {}, theme, false),
-              const SizedBox(height: 12),
-              _buildSystemOverview(data, theme),
-            ],
-          ),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildPerformanceSection(data['monthly_incomes'] ?? {}, theme, true),
+            const SizedBox(height: 12),
+            _buildPerformanceSection(data['annual_incomes'] ?? {}, theme, false),
+            const SizedBox(height: 12),
+            _buildSystemOverview(data, theme),
+          ],
         );
       },
     );
@@ -1636,13 +1643,59 @@ class _DashboardState extends State<Dashboard> {
               title: isMonthly ? 'Monthly Income' : 'Annual Income',
               subtitle: isMonthly ? 'Chronological monthly performance' : 'Yearly performance',
               icon: isMonthly ? Icons.calendar_month : Icons.assessment,
-              accentColor: isMonthly ? Colors.blue : Colors.deepPurple,
+              accentColor: isMonthly ? AppTheme.brand : Colors.deepPurple,
               theme: theme,
             ),
             const SizedBox(height: 8),
+            _buildIncomeTrendChart(sortedEntries, theme, isMonthly: isMonthly),
             ...sortedEntries.map((entry) => _buildIncomeExpansionTile(entry, theme)),
           ],
         ),
+      ),
+    );
+  }
+
+  /// Gross + expenses as bars, net as a line, oldest → newest (max 12 periods).
+  Widget _buildIncomeTrendChart(
+    List<MapEntry<String, Map<String, dynamic>>> entries,
+    ThemeData theme, {
+    required bool isMonthly,
+  }) {
+    final recent = entries.take(12).toList().reversed.toList();
+    if (recent.length < 2) return const SizedBox.shrink();
+    final labels = <String>[];
+    final gross = <double>[];
+    final expenses = <double>[];
+    final net = <double>[];
+    for (final e in recent) {
+      final t = _calculateRiderTotals(e.value);
+      final label = e.key.trim();
+      if (isMonthly) {
+        // Keys look like "2026_April": take the month name, not the year.
+        final month = RegExp(r'[A-Za-z]+').firstMatch(label)?.group(0) ?? label;
+        labels.add(month.length > 3 ? month.substring(0, 3) : month);
+      } else {
+        labels.add(label); // "2026"
+      }
+      gross.add(t.totalGross);
+      expenses.add(t.totalExpenses);
+      net.add(t.totalNet);
+    }
+    final scheme = theme.colorScheme;
+    return ChartCard(
+      title: 'Trend',
+      subtitle: 'Gross and expenses vs net, oldest to newest',
+      height: 190,
+      legend: [
+        LegendItem('Gross', scheme.primary),
+        LegendItem('Expenses', scheme.tertiary),
+        LegendItem('Net', scheme.secondary, isLine: true),
+      ],
+      child: AppComboChart(
+        labels: labels,
+        bars: ChartSeries('Gross', gross),
+        bars2: ChartSeries('Expenses', expenses),
+        line: ChartSeries('Net', net),
       ),
     );
   }
@@ -1690,7 +1743,7 @@ class _DashboardState extends State<Dashboard> {
               ),
               _buildCompactChip(totals.totalGross, Colors.green),
               const SizedBox(width: 6),
-              _buildCompactChip(totals.totalNet, Colors.blue),
+              _buildCompactChip(totals.totalNet, AppTheme.brand),
             ],
           ),
           children: [
@@ -1744,7 +1797,7 @@ class _DashboardState extends State<Dashboard> {
             Text(
               "N: ${_formatNumber(riderData['net'])}",
               style: TextStyle(
-                color: Colors.blue[600],
+                color: AppTheme.brand,
                 fontSize: 13,
                 fontWeight: FontWeight.bold,
               ),
@@ -1786,7 +1839,7 @@ class _DashboardState extends State<Dashboard> {
                   'Bikes',
                   bikes.length.toString(),
                   Icons.pedal_bike,
-                  Colors.indigo,
+                  AppTheme.accent,
                 ),
                 _buildCompactCommissionCard(theme),
               ],
@@ -1870,7 +1923,7 @@ class _DashboardState extends State<Dashboard> {
                               contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                               isDense: true,
                             ),
-                            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                            style: AppTheme.heading(fontSize: 18, fontWeight: FontWeight.bold),
                             textAlign: TextAlign.left,
                             onSubmitted: (_) => _updateCommission(),
                           ),
@@ -1878,7 +1931,7 @@ class _DashboardState extends State<Dashboard> {
                       else
                         Text(
                           '${_commissionPercentage.toStringAsFixed(1)}%',
-                          style: const TextStyle(
+                          style: AppTheme.heading(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
                             color: Colors.green,
@@ -1947,7 +2000,7 @@ class _DashboardState extends State<Dashboard> {
             const SizedBox(height: 4),
             Text(
               value,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: AppTheme.heading(fontSize: 18, fontWeight: FontWeight.bold),
             ),
           ],
         ),
@@ -2010,7 +2063,7 @@ class _DashboardState extends State<Dashboard> {
               Icon(
                 isNight ? Icons.nightlight_round : Icons.wb_sunny_rounded,
                 size: 14,
-                color: isNight ? Colors.indigo[400] : Colors.amber[800],
+                color: isNight ? AppTheme.accent : Colors.amber[800],
               ),
               const SizedBox(width: 6),
               Text(
@@ -2261,7 +2314,7 @@ class _DashboardState extends State<Dashboard> {
   Widget _buildEmptyState(String message, IconData icon) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(14),
         child: Row(
           children: [
             Icon(icon, size: 32, color: Colors.grey),
@@ -2353,4 +2406,4 @@ class Totals {
   final double totalNet;
   final double totalExpenses;
   Totals(this.totalGross, this.totalNet, this.totalExpenses);
-}
+}

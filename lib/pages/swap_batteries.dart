@@ -7,6 +7,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class SwapBatteries extends StatefulWidget {
   const SwapBatteries({super.key});
@@ -400,7 +401,7 @@ class SwapBatteriesState extends State<SwapBatteries> {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(14),
           child: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -443,10 +444,10 @@ class SwapBatteriesState extends State<SwapBatteries> {
                   children: [
                     Text(
                       _timeString, 
-                      style: const TextStyle(
+                      style: AppTheme.heading(
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
-                        color: Colors.blue,
+                        color: AppTheme.brand,
                       ),
                     ),
                   ],
@@ -457,9 +458,9 @@ class SwapBatteriesState extends State<SwapBatteries> {
                 // -----------------------
                 // 1. OFFLOAD SECTION
                 // -----------------------
-                const Text(
+                Text(
                   "Offload Batteries",
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                  style: AppTheme.heading(fontSize: 20, fontWeight: FontWeight.w600),
                 ),
 
                 const SizedBox(height: 12),
@@ -471,7 +472,7 @@ class SwapBatteriesState extends State<SwapBatteries> {
                         padding: const EdgeInsets.only(bottom: 8.0),
                         child: Text(
                           "Offload $battery",
-                          style: const TextStyle(fontSize: 16, color: Colors.blue, fontWeight: FontWeight.w900),
+                          style: AppTheme.heading(fontSize: 16, color: AppTheme.brand, fontWeight: FontWeight.w900),
                         ),
                       );
                     }).toList(),
@@ -506,9 +507,9 @@ class SwapBatteriesState extends State<SwapBatteries> {
                 // -----------------------
                 // 2. ONLOAD SECTION
                 // -----------------------
-                const Text(
+                Text(
                   "Onload Batteries",
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+                  style: AppTheme.heading(fontSize: 20, fontWeight: FontWeight.w600),
                 ),
 
 
@@ -522,7 +523,7 @@ class SwapBatteriesState extends State<SwapBatteries> {
                         padding: const EdgeInsets.only(bottom: 8.0),
                         child: Text(
                           "Load $battery",
-                          style: const TextStyle(fontSize: 16, color: Colors.blue, fontWeight: FontWeight.w900),
+                          style: AppTheme.heading(fontSize: 16, color: AppTheme.brand, fontWeight: FontWeight.w900),
                         ),
                       );
                     }).toList(),
@@ -639,7 +640,7 @@ Widget _buildDropdownField<T>({
     decoration: InputDecoration(
       labelText: label,
       hintText: hint,
-      prefixIcon: Icon(icon, color: Colors.blue[600]),
+      prefixIcon: Icon(icon, color: AppTheme.brand),
       filled: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       border: OutlineInputBorder(
@@ -652,7 +653,7 @@ Widget _buildDropdownField<T>({
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+        borderSide: BorderSide(color: AppTheme.brand, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),

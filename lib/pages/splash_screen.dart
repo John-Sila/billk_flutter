@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 /// Branded launcher screen. Used at cold start, while the session is
 /// restored, and while the app version is checked, so the user never sees a
@@ -69,9 +70,9 @@ class SplashScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 26),
-                const Text(
+                Text(
                   'BILLK MOTOLINK',
-                  style: TextStyle(
+                  style: AppTheme.heading(
                     color: Colors.white,
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
@@ -91,7 +92,7 @@ class SplashScreen extends StatelessWidget {
                 const Spacer(flex: 4),
                 if (onRetry != null) ...[
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 40),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
                       message ?? '',
                       textAlign: TextAlign.center,

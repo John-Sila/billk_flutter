@@ -90,7 +90,7 @@ class DisburseSection extends StatelessWidget {
 
             Expanded(
               child: GridView.builder(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                   crossAxisCount: 2,
                   crossAxisSpacing: 10,
@@ -526,4 +526,4 @@ class DisburseSection extends StatelessWidget {
       ),
     );
   }
-}
+}

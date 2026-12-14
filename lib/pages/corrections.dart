@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:http/http.dart' as http;
+import 'package:billkmotolinkltd/utils/week_utils.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class Corrections extends StatefulWidget {
   const Corrections({super.key});
@@ -26,7 +28,7 @@ class _Correctionstate extends State<Corrections> {
     'Data Bundles': false,
     'Lunch': false,
     'Police': false,
-    'Taxes': false,
+    'Bike Repair': false,
     'Bike Cleaning': false,
     'Other': false,
   };
@@ -220,18 +222,7 @@ class _Correctionstate extends State<Corrections> {
     return true;
   }
 
-  String getWeekLabel(DateTime date) {
-    // Compute ISO week number
-    int dayOfYear = int.parse(DateFormat("D").format(date));
-    int weekNumber = ((dayOfYear - date.weekday + 10) / 7).floor();
-
-    // Compute start and end of week (Monday to Sunday)
-    final firstDayOfWeek = date.subtract(Duration(days: date.weekday - 1));
-    final lastDayOfWeek = firstDayOfWeek.add(const Duration(days: 6));
-
-    final formatter = DateFormat("dd MMM yyyy");
-    return "Week $weekNumber (${formatter.format(firstDayOfWeek)} to ${formatter.format(lastDayOfWeek)})";
-  }
+  String getWeekLabel(DateTime date) => WeekUtils.weekLabel(date);
 
   void showCorrectionsConfirmationDialog() {
     final localTheme = Theme.of(context);
@@ -357,7 +348,14 @@ class _Correctionstate extends State<Corrections> {
 
       final fs = FirebaseFirestore.instance;
       final userRef = fs.collection('users').doc(uid);
-      final deviationsRef = fs.collection('deviations').doc(weekRange);
+
+      // The correction belongs to the day being corrected, NOT to the day it
+      // is being made. Everything below (ordering in daily reports, week and
+      // weekday in weekly reports) is derived from that real date.
+      final correctedDay = WeekUtils.parseDayKey(selectedDate) ?? now;
+      final correctedWeekLabel = WeekUtils.weekLabel(correctedDay);
+      final correctedWeekday = WeekUtils.weekdayName(correctedDay);
+      final deviationsRef = fs.collection('deviations').doc(correctedWeekLabel);
 
       final userSnap = await userRef.get();
       if (!userSnap.exists) {
@@ -400,7 +398,11 @@ class _Correctionstate extends State<Corrections> {
         "clockinMileage": 0,
         "clockoutMileage": 0,
         "mileageDifference": 0,
-        "posted_at": now,
+        // Sits at the corrected day's own position in the daily-report order.
+        "posted_at": DateTime(correctedDay.year, correctedDay.month, correctedDay.day, 12),
+        // When the correction was actually made (shown as a badge only).
+        "correctedAt": now,
+        "isCorrection": true,
         "timeElapsed": "Void due to correction",
       };
 
@@ -428,7 +430,7 @@ class _Correctionstate extends State<Corrections> {
       };
 
       await deviationsRef.set({
-        userName: {dayOfWeek: deviationData}
+        userName: {correctedWeekday: deviationData}
       }, SetOptions(merge: true));
 
       ToastService.success("Correction was completed successfully");
@@ -449,7 +451,7 @@ class _Correctionstate extends State<Corrections> {
     } catch (e, stack) {
       debugPrint("Unexpected error: $e");
       debugPrint("Stacktrace: $stack");
-      _showRetryDialog("Unexpected error occurred: date=$selectedDate, weekRange=$weekRange, dayOfWeek=$dayOfWeek. Please try again.");
+      _showRetryDialog("Unexpected error occurred: date=$selectedDate. Please try again.");
     } finally {
       // 3. This block ALWAYS fires, ensuring your UI state variable is unlocked 
       if (mounted) {
@@ -532,14 +534,14 @@ class _Correctionstate extends State<Corrections> {
       context: context,
       barrierDismissible: false,
       builder: (context) => Dialog(
-        insetPadding: const EdgeInsets.all(24),
+        insetPadding: const EdgeInsets.all(14),
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             color: Theme.of(context).colorScheme.surface,
           ),
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(14),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -576,7 +578,7 @@ class _Correctionstate extends State<Corrections> {
                 
                 // Message - fully centered
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
                   child: Text(
                     message,
                     textAlign: TextAlign.center,
@@ -716,14 +718,14 @@ class _Correctionstate extends State<Corrections> {
       child:Scaffold(
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // greeting
                 Text(
                   getGreeting(),
-                  style: const TextStyle(
+                  style: AppTheme.heading(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
@@ -733,7 +735,7 @@ class _Correctionstate extends State<Corrections> {
 
                 Text(
                   "Deviation: KSh ${deviation.toStringAsFixed(2)}",
-                  style: TextStyle(
+                  style: AppTheme.heading(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                     color: deviation < 0 ? Colors.red : Colors.green,
@@ -806,7 +808,7 @@ class _Correctionstate extends State<Corrections> {
                 ),
                 const SizedBox(height: 20),
 
-                const Text("Expenses", style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                Text("Expenses", style: AppTheme.heading(fontSize: 16, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 8),
 
                 // Expenses checkboxes
@@ -914,7 +916,7 @@ class _Correctionstate extends State<Corrections> {
                 // Net Income
                 Text(
                   "Net Income: KSh ${netIncome.toStringAsFixed(2)}",
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  style: AppTheme.heading(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 24),
 
@@ -983,7 +985,7 @@ Widget _buildTextField({
     decoration: InputDecoration(
       labelText: label,
       hintText: hint,
-      prefixIcon: Icon(icon, color: Colors.blue[600]),
+      prefixIcon: Icon(icon, color: AppTheme.brand),
       filled: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       border: OutlineInputBorder(
@@ -996,7 +998,7 @@ Widget _buildTextField({
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+        borderSide: BorderSide(color: AppTheme.brand, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -1029,7 +1031,7 @@ Widget _buildDropdownField<T>({
     decoration: InputDecoration(
       labelText: label,
       hintText: hint,
-      prefixIcon: Icon(icon, color: Colors.blue[600]),
+      prefixIcon: Icon(icon, color: AppTheme.brand),
       filled: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       border: OutlineInputBorder(
@@ -1042,7 +1044,7 @@ Widget _buildDropdownField<T>({
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+        borderSide: BorderSide(color: AppTheme.brand, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),

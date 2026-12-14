@@ -1,9 +1,12 @@
 import 'package:billkmotolinkltd/theme/app_theme.dart';
+import 'package:billkmotolinkltd/widgets/app_charts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:billkmotolinkltd/utils/week_utils.dart';
+import 'package:billkmotolinkltd/services/weekly_data_service.dart';
 
 class ThisWeekStateReport extends StatefulWidget {
   const ThisWeekStateReport({super.key});
@@ -30,14 +33,7 @@ class _ThisWeekStateReportState extends State<ThisWeekStateReport> {
     _fetchThisWeek();
   }
 
-  String getWeekLabel(DateTime date) {
-    int dayOfYear = int.parse(DateFormat("D").format(date));
-    int weekNumber = ((dayOfYear - date.weekday + 10) / 7).floor();
-    final firstDayOfWeek = date.subtract(Duration(days: date.weekday - 1));
-    final lastDayOfWeek = firstDayOfWeek.add(const Duration(days: 6));
-    final formatter = DateFormat("dd MMM yyyy");
-    return "Week $weekNumber (${formatter.format(firstDayOfWeek)} to ${formatter.format(lastDayOfWeek)})";
-  }
+  String getWeekLabel(DateTime date) => WeekUtils.weekLabel(date);
 
   String weekdayName() {
     return DateFormat("EEEE", "en_US").format(DateTime.now());
@@ -53,11 +49,11 @@ class _ThisWeekStateReportState extends State<ThisWeekStateReport> {
         _loading = true;
       });
 
-      final doc = await _firestore.collection('deviations').doc(weekLabel).get();
+      final weeks = await WeeklyDataService.loadWeeks(firestore: _firestore);
       
       if (mounted) {
         setState(() {
-          _thisWeekData = doc.data();
+          _thisWeekData = weeks[weekLabel];
           _loading = false;
         });
       }
@@ -359,7 +355,7 @@ class _ThisWeekStateReportState extends State<ThisWeekStateReport> {
       appBar: AppBar(
         title: Text(
           _currentWeekLabel ?? 'This Week',
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 17),
+          style: AppTheme.heading(fontWeight: FontWeight.w700, fontSize: 17),
         ),
         actions: [
           IconButton(
@@ -389,7 +385,7 @@ class _ThisWeekStateReportState extends State<ThisWeekStateReport> {
               : _selectedMetric != null && _selectedDay != null
                   ? _buildUserContributionsView(totals, theme)
                   : SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                      padding: const EdgeInsets.fromLTRB(8, 4, 8, 24),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -556,7 +552,7 @@ class _ThisWeekStateReportState extends State<ThisWeekStateReport> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
@@ -718,7 +714,7 @@ class _ThisWeekStateReportState extends State<ThisWeekStateReport> {
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
                   itemCount: contributions.length,
                   itemBuilder: (context, index) {
                     final userEntry = contributions.entries.elementAt(index);
@@ -883,6 +879,7 @@ class _ThisWeekStateReportState extends State<ThisWeekStateReport> {
           height: 120,
           child: LineChart(
             LineChartData(
+              lineTouchData: AppTooltip.line(context),
               gridData: FlGridData(
                 show: true,
                 drawVerticalLine: false,
@@ -928,4 +925,4 @@ class _ThisWeekStateReportState extends State<ThisWeekStateReport> {
       ],
     );
   }
-}
+}

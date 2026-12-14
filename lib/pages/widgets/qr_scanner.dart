@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class QrScannerPage extends StatefulWidget {
   const QrScannerPage({super.key});
@@ -80,7 +81,7 @@ class _QrScannerPageState extends State<QrScannerPage> with TickerProviderStateM
           animation: _dotsController,
           builder: (context, child) {
             return Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
@@ -116,7 +117,7 @@ class _QrScannerPageState extends State<QrScannerPage> with TickerProviderStateM
                   const SizedBox(width: 12),
                   Text(
                     "Scanner${_getDots()}",
-                    style: const TextStyle(
+                    style: AppTheme.heading(
                       color: Colors.white,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
@@ -238,7 +239,7 @@ class _QrScannerPageState extends State<QrScannerPage> with TickerProviderStateM
 
                   Center(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
                       child: Text(
                         "Position QR code here",
                         textAlign: TextAlign.center,
@@ -318,4 +319,4 @@ class _Corner extends StatelessWidget {
       ),
     );
   }
-}
+}

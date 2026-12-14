@@ -3,6 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:billkmotolinkltd/utils/week_utils.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class Requirements extends StatefulWidget {
   const Requirements({super.key});
@@ -196,10 +198,7 @@ class _RequirementsState extends State<Requirements> {
     final dayOfWeek = DateFormat('EEEE').format(date); // full day name
     final formattedDate = DateFormat('dd MMM yyyy').format(date); // "08 Oct 2025"
 
-    final monday = date.subtract(Duration(days: date.weekday - 1));
-    final sunday = monday.add(const Duration(days: 6));
-    final weekRange =
-        'Week ${weekNumber(date)} (${DateFormat('dd MMM yyyy').format(monday)} to ${DateFormat('dd MMM yyyy').format(sunday)})';
+    final weekRange = WeekUtils.weekLabel(date);
 
     final appBalance = previousBalance;
 
@@ -253,13 +252,13 @@ class _RequirementsState extends State<Requirements> {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(14),
           child: Column(
             children: [
               // Header
-              const Text(
+              Text(
                 'Create Requirement',
-                style: TextStyle(
+                style: AppTheme.heading(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
                   color: Colors.grey,
@@ -510,7 +509,7 @@ class _RequirementsState extends State<Requirements> {
                           const SizedBox(width: 6),
                           Text(
                             'Create Requirement',
-                            style: TextStyle(
+                            style: AppTheme.heading(
                               fontSize: 18,
                               fontWeight: FontWeight.w600,
                             ),
@@ -549,7 +548,7 @@ class _RequirementsState extends State<Requirements> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(icon, color: Colors.blue[600]),
+        prefixIcon: Icon(icon, color: AppTheme.brand),
         filled: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         border: OutlineInputBorder(
@@ -562,7 +561,7 @@ class _RequirementsState extends State<Requirements> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+          borderSide: BorderSide(color: AppTheme.brand, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -595,7 +594,7 @@ class _RequirementsState extends State<Requirements> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(icon, color: Colors.blue[600]),
+        prefixIcon: Icon(icon, color: AppTheme.brand),
         filled: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         border: OutlineInputBorder(
@@ -608,7 +607,7 @@ class _RequirementsState extends State<Requirements> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+          borderSide: BorderSide(color: AppTheme.brand, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),

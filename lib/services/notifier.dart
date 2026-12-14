@@ -8,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -346,7 +347,7 @@ class NotificationService {
         playSound: true,
         enableVibration: true,
         colorized: true,
-        color: Colors.blue,
+        color: AppTheme.brand,
       );
       
       const DarwinNotificationDetails iosDetails = DarwinNotificationDetails(
@@ -421,4 +422,4 @@ class NotificationService {
     _personalSubscription?.cancel();
     _generalSubscription?.cancel();
   }
-}
+}

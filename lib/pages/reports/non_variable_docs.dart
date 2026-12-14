@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class NonVariableDocuments extends StatelessWidget {
   const NonVariableDocuments({super.key});
@@ -1991,13 +1992,13 @@ class NonVariableDocuments extends StatelessWidget {
         elevation: 0,
       ),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         children: [
 
           // ================= HEADER =================
-          const Text(
+          Text(
             'Document Production Center',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            style: AppTheme.heading(fontSize: 22, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 10),
           const Text(
@@ -2194,7 +2195,7 @@ class SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10, top: 20),
       child: Text(
         title,
-        style: const TextStyle(
+        style: AppTheme.heading(
           fontSize: 16,
           fontWeight: FontWeight.bold,
           color: Colors.teal,

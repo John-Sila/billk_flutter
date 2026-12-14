@@ -1,11 +1,11 @@
 import 'package:billkmotolinkltd/pages/settings/calendar_of_events.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:billkmotolinkltd/pages/settings/help_and_faq.dart';
 import 'package:billkmotolinkltd/pages/settings/my_profile.dart';
 import 'package:billkmotolinkltd/pages/settings/terms_and_conditions.dart';
 import 'package:billkmotolinkltd/pages/settings/view_and_clear_app_data.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class UserSettings extends StatefulWidget {
   const UserSettings({super.key});
@@ -47,17 +47,11 @@ class _UserSettingsState extends State<UserSettings> {
     return packageInfo.version; // e.g., "1.0.1"
   }
 
-  Future<void> logout() async {
-    // Implement your logout logic here
-    FirebaseAuth.instance.signOut();
-  }
-  
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 20),
         children: [
           // Account Section
           _buildSectionHeader('Account'),
@@ -72,7 +66,7 @@ class _UserSettingsState extends State<UserSettings> {
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
 
           // Data & Storage
           _buildSectionHeader('Data & Storage'),
@@ -86,7 +80,7 @@ class _UserSettingsState extends State<UserSettings> {
               MaterialPageRoute(builder: (context) => const ViewAndClearAppData()),
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 16),
 
           // Support Section
           _buildSectionHeader('Support'),
@@ -128,140 +122,17 @@ class _UserSettingsState extends State<UserSettings> {
             () {},
           ),
 
-          const SizedBox(height: 32),
-          
-          // Logout
-          _buildDestructiveTile(
-            context,
-            Icons.logout,
-            'Log Out',
-            () {
-              _showLogoutConfirmationDialog(context);
-            },
-          ),
-        
         ],
       ),
     );
   }
-
-  void _showLogoutConfirmationDialog(BuildContext context) {
-    final localTheme = Theme.of(context);
-    final colorScheme = localTheme.colorScheme;
-    
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          icon: Icon(
-            Icons.logout,
-            color: colorScheme.error,
-            size: 48,
-          ),
-          title: Text(
-            'Log Out',
-            style: localTheme.textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Are you sure you want to log out?',
-                style: localTheme.textTheme.bodyMedium?.copyWith(
-                  color: localTheme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'You will need to sign in again to access your account and data.',
-                style: localTheme.textTheme.bodySmall?.copyWith(
-                  color: localTheme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(
-                'Cancel',
-                style: localTheme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                foregroundColor: Colors.white,
-                backgroundColor: colorScheme.error,
-              ),
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                logout();
-                
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Row(
-                        children: [
-                          Icon(
-                            Icons.logout,
-                            size: 18,
-                            color: Colors.white,
-                          ),
-                          const SizedBox(width: 8),
-                          Text('Logged out successfully'),
-                        ],
-                      ),
-                      backgroundColor: colorScheme.error,
-                      behavior: SnackBarBehavior.floating,
-                      duration: const Duration(seconds: 3),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                    ),
-                  );
-                }
-              },
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    Icons.check_circle_outline,
-                    size: 18,
-                    color: Colors.white,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    'Log Out',
-                    style: localTheme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          actionsPadding: const EdgeInsets.all(16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        );
-      },
-    );
-  }
-
-
 
   Widget _buildSectionHeader(String title) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 16, left: 4),
       child: Text(
         title,
-        style: TextStyle(
+        style: AppTheme.heading(
           fontSize: 16,
           fontWeight: FontWeight.w600,
           color: Colors.grey.shade600,
@@ -280,7 +151,7 @@ class _UserSettingsState extends State<UserSettings> {
   ) {
     Theme.of(context);
     return Card(
-      margin: EdgeInsets.zero,
+      margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
       color: Colors.transparent,
       child: InkWell(
@@ -323,76 +194,4 @@ class _UserSettingsState extends State<UserSettings> {
       ),
     );
   }
-
-  Widget _buildDestructiveTile(
-    BuildContext context,
-    IconData icon,
-    String title,
-    VoidCallback onTap,
-  ) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-
-    return Container(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      decoration: BoxDecoration(
-        color: colorScheme.errorContainer.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: colorScheme.error.withValues(alpha: 0.2),
-          width: 1,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          splashColor: colorScheme.error.withValues(alpha: 0.1),
-          highlightColor: colorScheme.error.withValues(alpha: 0.05),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            child: Row(
-              children: [
-                // Clean Icon Container
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: colorScheme.error.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    icon,
-                    color: colorScheme.error,
-                    size: 20,
-                  ),
-                ),
-                const SizedBox(width: 16),
-
-                // Title
-                Expanded(
-                  child: Text(
-                    title,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: colorScheme.onErrorContainer,
-                    ),
-                  ),
-                ),
-
-                // Simple Arrow Indicator
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  color: colorScheme.error.withValues(alpha: 0.6),
-                  size: 16,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
 }

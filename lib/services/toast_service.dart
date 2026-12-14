@@ -45,4 +45,4 @@ class ToastService {
       fontSize: 14.0,
     );
   }
-}
+}

@@ -1,8 +1,10 @@
 import 'package:billkmotolinkltd/theme/app_theme.dart';
+import 'package:billkmotolinkltd/widgets/app_charts.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:billkmotolinkltd/services/weekly_data_service.dart';
 
 class GeneralStateReport extends StatefulWidget {
   const GeneralStateReport({super.key});
@@ -26,13 +28,13 @@ class _GeneralStateReportState extends State<GeneralStateReport> {
 
   Future<void> _fetchWeeks() async {
     try {
-      final snapshot = await _firestore.collection('deviations').get();
+      final allWeeks = await WeeklyDataService.loadWeeks(firestore: _firestore);
 
       final Map<String, Map<String, dynamic>> results = {};
 
-      for (var doc in snapshot.docs) {
-        final weekName = doc.id;
-        final weekData = doc.data();
+      for (final wk in allWeeks.entries) {
+        final weekName = wk.key;
+        final weekData = wk.value;
 
         double weekGross = 0;
         double weekNet = 0;
@@ -182,7 +184,7 @@ class _GeneralStateReportState extends State<GeneralStateReport> {
                   ),
                 )
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 24),
                   itemCount: _sortedWeeklyTotals.length,
                   itemBuilder: (context, index) {
                     final entry = _sortedWeeklyTotals[index];
@@ -210,13 +212,11 @@ class _GeneralStateReportState extends State<GeneralStateReport> {
         border: Border.all(color: scheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 4, color: index == 0 ? scheme.primary : scheme.outlineVariant),
-            Expanded(
-              child: Theme(
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: index == 0 ? scheme.primary : scheme.outlineVariant, width: 4)),
+        ),
+        child: Theme(
                 data: theme.copyWith(dividerColor: Colors.transparent),
                 child: ExpansionTile(
                   tilePadding: const EdgeInsets.fromLTRB(14, 4, 12, 4),
@@ -267,9 +267,6 @@ class _GeneralStateReportState extends State<GeneralStateReport> {
                   ],
                 ),
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -355,6 +352,7 @@ class _GeneralStateReportState extends State<GeneralStateReport> {
           height: 120,
           child: LineChart(
             LineChartData(
+              lineTouchData: AppTooltip.line(context),
               gridData: FlGridData(
                 show: true,
                 drawVerticalLine: false,
@@ -402,4 +400,4 @@ class _GeneralStateReportState extends State<GeneralStateReport> {
       ],
     );
   }
-}
+}

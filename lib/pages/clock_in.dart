@@ -7,6 +7,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class ClockIn extends StatefulWidget {
   const ClockIn({super.key});
@@ -99,7 +100,7 @@ class _ClockInState extends State<ClockIn> {
 
     final Color color = !isSet
         ? Colors.orange
-        : (isNight ? Colors.indigo[400]! : Colors.amber[800]!);
+        : (isNight ? AppTheme.accent : Colors.amber[800]!);
     final IconData icon = !isSet
         ? Icons.help_outline_rounded
         : (isNight ? Icons.nightlight_round : Icons.wb_sunny_rounded);
@@ -633,7 +634,7 @@ class _ClockInState extends State<ClockIn> {
             .map((entry) => entry.key)
             .toList();
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -702,10 +703,10 @@ class _ClockInState extends State<ClockIn> {
                   children: [
                     Text(
                       _timeString,
-                      style: const TextStyle(
+                      style: AppTheme.heading(
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
-                        color: Colors.blue,
+                        color: AppTheme.brand,
                       ),
                     ),
                   ],
@@ -716,15 +717,15 @@ class _ClockInState extends State<ClockIn> {
                 /// Assigned bike (set via the Assignments page — not editable here)
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 18),
                   decoration: BoxDecoration(
                     color: selectedBike != null
-                        ? Colors.blue.withOpacity(0.08)
+                        ? AppTheme.brand.withOpacity(0.08)
                         : Colors.red.withOpacity(0.06),
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: selectedBike != null
-                          ? Colors.blue.withOpacity(0.25)
+                          ? AppTheme.brand.withOpacity(0.25)
                           : Colors.red.withOpacity(0.25),
                     ),
                   ),
@@ -732,7 +733,7 @@ class _ClockInState extends State<ClockIn> {
                     children: [
                       Icon(
                         Icons.two_wheeler_outlined,
-                        color: selectedBike != null ? Colors.blue[600] : Colors.red,
+                        color: selectedBike != null ? AppTheme.brand : Colors.red,
                       ),
                       const SizedBox(width: 14),
                       Expanded(
@@ -750,7 +751,7 @@ class _ClockInState extends State<ClockIn> {
                             const SizedBox(height: 2),
                             Text(
                               selectedBike ?? "No bike assigned yet - contact your admin",
-                              style: TextStyle(
+                              style: AppTheme.heading(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 color: selectedBike != null
@@ -824,20 +825,20 @@ class _ClockInState extends State<ClockIn> {
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: [
-                              Colors.blue.withValues(alpha: 0.1),
-                              Colors.blue.withValues(alpha: 0.05),
+                              AppTheme.brand.withValues(alpha: 0.1),
+                              AppTheme.brand.withValues(alpha: 0.05),
                             ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: Colors.blue.withValues(alpha: 0.3),
+                            color: AppTheme.brand.withValues(alpha: 0.3),
                             width: 1,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.blue.withValues(alpha: 0.15),
+                              color: AppTheme.brand.withValues(alpha: 0.15),
                               blurRadius: 8,
                               offset: const Offset(0, 2),
                             ),
@@ -849,11 +850,11 @@ class _ClockInState extends State<ClockIn> {
                               width: 32,
                               height: 32,
                               decoration: const BoxDecoration(
-                                color: Colors.blue,
+                                color: AppTheme.brand,
                                 shape: BoxShape.circle,
                                 boxShadow: [
                                   BoxShadow(
-                                    color: Colors.blue,
+                                    color: AppTheme.brand,
                                     blurRadius: 12,
                                     offset: Offset(0, 4),
                                   ),
@@ -878,7 +879,7 @@ class _ClockInState extends State<ClockIn> {
                                 children: [
                                   Text(
                                     battery,
-                                    style: const TextStyle(
+                                    style: AppTheme.heading(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600,
                                       color: Colors.black87,
@@ -892,8 +893,8 @@ class _ClockInState extends State<ClockIn> {
                                     decoration: BoxDecoration(
                                       gradient: LinearGradient(
                                         colors: [
-                                          Colors.blue.withValues(alpha: 0.6),
-                                          Colors.blue.withValues(alpha: 0.2),
+                                          AppTheme.brand.withValues(alpha: 0.6),
+                                          AppTheme.brand.withValues(alpha: 0.2),
                                         ],
                                       ),
                                       borderRadius: BorderRadius.circular(1),
@@ -983,7 +984,7 @@ Widget _buildTextField({
     decoration: InputDecoration(
       labelText: label,
       hintText: hint,
-      prefixIcon: Icon(icon, color: Colors.blue[600]),
+      prefixIcon: Icon(icon, color: AppTheme.brand),
       filled: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       border: OutlineInputBorder(
@@ -996,7 +997,7 @@ Widget _buildTextField({
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+        borderSide: BorderSide(color: AppTheme.brand, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
@@ -1009,4 +1010,4 @@ Widget _buildTextField({
       labelStyle: TextStyle(color: Colors.grey[700]),
     ),
   );
-}
+}

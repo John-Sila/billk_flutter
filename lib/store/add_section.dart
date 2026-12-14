@@ -520,7 +520,7 @@ class _AddSectionState extends State<AddSection> {
                 surfaceTintColor: colors.surfaceContainer,
                 elevation: 1,
                 child: Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: const EdgeInsets.all(14),
                   child: Column(
                     children: [
                       Icon(
@@ -777,4 +777,4 @@ class _AddSectionState extends State<AddSection> {
       ),
     );
   }
-}
+}

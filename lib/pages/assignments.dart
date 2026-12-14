@@ -309,7 +309,7 @@ class _AssignmentsState extends State<Assignments> {
             : Column(
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                    padding: const EdgeInsets.fromLTRB(10, 16, 10, 12),
                     child: Row(
                       children: [
                         Icon(Icons.assignment_ind_rounded,
@@ -352,7 +352,7 @@ class _AssignmentsState extends State<Assignments> {
                     curve: Curves.easeOutCubic,
                     child: bothSelected
                         ? Padding(
-                            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                            padding: const EdgeInsets.fromLTRB(10, 8, 10, 20),
                             child: SizedBox(
                               width: double.infinity,
                               child: ElevatedButton.icon(
@@ -393,7 +393,7 @@ class _AssignmentsState extends State<Assignments> {
 
   Widget _buildShiftBar(ThemeData theme) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      padding: const EdgeInsets.fromLTRB(10, 0, 10, 12),
       child: SizedBox(
         width: double.infinity,
         child: SegmentedButton<String>(
@@ -716,7 +716,7 @@ class _AssignmentsState extends State<Assignments> {
   Widget _emptyState(ThemeData theme, String message) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(14),
         child: Text(
           message,
           textAlign: TextAlign.center,
@@ -726,4 +726,4 @@ class _AssignmentsState extends State<Assignments> {
       ),
     );
   }
-}
+}

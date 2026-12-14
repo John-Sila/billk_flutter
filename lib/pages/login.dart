@@ -1,6 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginPage extends StatefulWidget {
@@ -16,6 +19,13 @@ class _LoginPageState extends State<LoginPage> {
   final TextEditingController _passwordController = TextEditingController();
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
 
+  // Credentials for "Remember me" live in the platform keystore
+  // (Android Keystore / iOS Keychain), never in plain SharedPreferences.
+  static const FlutterSecureStorage _secure = FlutterSecureStorage();
+  static const String _kEmail = 'saved_email';
+  static const String _kPassword = 'saved_password';
+  static const String _kRemember = 'remember_me';
+
   bool _isPasswordVisible = false;
   bool _rememberMe = false;
   bool _isLoading = false;
@@ -28,24 +38,50 @@ class _LoginPageState extends State<LoginPage> {
   }
 
 
-   // Load saved credentials on app start
-  Future<void> _loadSavedCredentials() async {
-    final prefs = await SharedPreferences.getInstance();
-    final savedEmail = prefs.getString('saved_email');
-    final savedPassword = prefs.getString('saved_password');
-    final rememberMe = prefs.getBool('remember_me') ?? false;
+  /// One-time migration: older builds kept the e-mail and password in plain
+  /// SharedPreferences. Move them into secure storage, then wipe the old copy.
+  Future<void> _migrateLegacyCredentials() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final legacyEmail = prefs.getString(_kEmail);
+      final legacyPassword = prefs.getString(_kPassword);
+      final legacyRemember = prefs.getBool(_kRemember);
 
-    if (savedEmail != null && rememberMe) {
-      setState(() {
-        _emailController.text = savedEmail;
-        _rememberMe = true;
-      });
+      if (legacyEmail != null || legacyPassword != null || legacyRemember != null) {
+        if (legacyRemember == true && legacyEmail != null) {
+          await _secure.write(key: _kEmail, value: legacyEmail);
+          if (legacyPassword != null) {
+            await _secure.write(key: _kPassword, value: legacyPassword);
+          }
+          await _secure.write(key: _kRemember, value: 'true');
+        }
+        await prefs.remove(_kEmail);
+        await prefs.remove(_kPassword);
+        await prefs.remove(_kRemember);
+      }
+    } catch (e) {
+      debugPrint('Legacy credential migration skipped: $e');
     }
-    if (savedPassword != null && rememberMe) {
+  }
+
+  // Load saved credentials on app start (from secure storage)
+  Future<void> _loadSavedCredentials() async {
+    try {
+      await _migrateLegacyCredentials();
+
+      final savedEmail = await _secure.read(key: _kEmail);
+      final savedPassword = await _secure.read(key: _kPassword);
+      final rememberMe = (await _secure.read(key: _kRemember)) == 'true';
+
+      if (!mounted || !rememberMe) return;
       setState(() {
-        _passwordController.text = savedPassword;
-        _rememberMe = true;
+        if (savedEmail != null) _emailController.text = savedEmail;
+        if (savedPassword != null) _passwordController.text = savedPassword;
+        _rememberMe = savedEmail != null || savedPassword != null;
       });
+    } catch (e) {
+      // A keystore read can fail (e.g. after a restore); just start empty.
+      debugPrint('Could not read saved credentials: $e');
     }
   }
 
@@ -103,16 +139,19 @@ class _LoginPageState extends State<LoginPage> {
       }
 
       // Save credentials if "Remember me" checked
-      if (_rememberMe) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('saved_email', _emailController.text.trim());
-        await prefs.setString('saved_password', _passwordController.text.trim());
-        await prefs.setBool('remember_me', true);
-      } else {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.remove('saved_email');
-        await prefs.remove('saved_password');
-        await prefs.setBool('remember_me', false);
+      try {
+        if (_rememberMe) {
+          await _secure.write(key: _kEmail, value: _emailController.text.trim());
+          await _secure.write(key: _kPassword, value: _passwordController.text.trim());
+          await _secure.write(key: _kRemember, value: 'true');
+        } else {
+          await _secure.delete(key: _kEmail);
+          await _secure.delete(key: _kPassword);
+          await _secure.write(key: _kRemember, value: 'false');
+        }
+      } catch (e) {
+        // Never block a successful sign-in because the keystore failed.
+        debugPrint('Could not update saved credentials: $e');
       }
 
       widget.onLogin();
@@ -146,7 +185,7 @@ class _LoginPageState extends State<LoginPage> {
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
               title: Row(
                 children: [
-                  Icon(Icons.lock_reset, color: Colors.orange[600], size: 28),
+                  Icon(Icons.lock_reset, color: Theme.of(context).colorScheme.primary, size: 28),
                   const SizedBox(width: 12),
                   const Text('Reset Password', style: TextStyle(fontWeight: FontWeight.w700)),
                 ],
@@ -156,7 +195,7 @@ class _LoginPageState extends State<LoginPage> {
                 children: [
                   Text(
                     'Enter your email address and we\'ll send you a reset link.',
-                    style: TextStyle(color: Colors.grey[600]),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: 20),
                   TextFormField(
@@ -165,11 +204,11 @@ class _LoginPageState extends State<LoginPage> {
                     autofocus: true,
                     decoration: InputDecoration(
                       labelText: 'Email Address',
-                      prefixIcon: Icon(Icons.email_outlined, color: Colors.grey[600]),
+                      prefixIcon: Icon(Icons.email_outlined, color: Theme.of(context).colorScheme.onSurfaceVariant),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+                        borderSide: BorderSide(color: Theme.of(context).colorScheme.primary, width: 2),
                       ),
                     ),
                     validator: (value) {
@@ -185,7 +224,7 @@ class _LoginPageState extends State<LoginPage> {
               actions: [
                 TextButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: Text('Cancel', style: TextStyle(color: Colors.grey[600])),
+                  child: Text('Cancel', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                 ),
                 ElevatedButton(
                   onPressed: () async {
@@ -224,7 +263,7 @@ class _LoginPageState extends State<LoginPage> {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orange[600],
+                    backgroundColor: Theme.of(context).colorScheme.primary,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
@@ -242,286 +281,185 @@ class _LoginPageState extends State<LoginPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Form(
-              key: _formKey,
-              child: Card(
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  padding: const EdgeInsets.all(32.0),
-                  child: SingleChildScrollView(
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final media = MediaQuery.of(context);
 
-                    child: Column(                    
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Logo & Title
-                        Container(
-                          padding: const EdgeInsets.all(24),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [Colors.blue[600]!, Colors.blue[400]!],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.two_wheeler_outlined,
-                            color: Colors.white,
-                            size: 64,
-                          ),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Light status bar icons over the teal hero, in both themes.
+      value: AppTheme.overlayFor(theme.brightness).copyWith(
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
+      ),
+      child: Scaffold(
+        backgroundColor: scheme.surface,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final heroHeight = (constraints.maxHeight * 0.38).clamp(250.0, 360.0) + media.padding.top;
+            return SingleChildScrollView(
+              child: Column(
+                children: [
+                  _buildHero(heroHeight),
+                  // The form sheet rides up over the hero.
+                  Transform.translate(
+                    offset: const Offset(0, -28),
+                    child: Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.fromLTRB(22, 28, 22, media.padding.bottom),
+                      decoration: BoxDecoration(
+                        color: scheme.surface,
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 440),
+                          child: AutofillGroup(child: _buildForm(theme)),
                         ),
-                        const SizedBox(height: 32),
-
-                        const Text(
-                          'Welcome to BILLK MOTOLINK LTD',
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.grey,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Enter your credentials to continue',
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.grey[600],
-                            fontWeight: FontWeight.w500,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                        const SizedBox(height: 40),
-
-                        // Email Field
-                        _buildTextField(
-                          controller: _emailController,
-                          label: 'Email Address',
-                          hint: 'Enter your email',
-                          icon: Icons.email_outlined,
-                          keyboardType: TextInputType.emailAddress,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter your email';
-                            }
-                            final emailValid = RegExp(
-                              r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$",
-                            ).hasMatch(value);
-                            if (!emailValid) return 'Enter a valid email address';
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Password Field
-                        _buildTextField(
-                          controller: _passwordController,
-                          label: 'Password',
-                          hint: 'Enter your password',
-                          icon: Icons.lock_outlined,
-                          obscureText: !_isPasswordVisible,
-                          validator: (value) {
-                            if (value == null || value.isEmpty) {
-                              return 'Please enter your password';
-                            }
-                            if (value.length < 6) {
-                              return 'Password must be at least 6 characters';
-                            }
-                            return null;
-                          },
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _isPasswordVisible
-                                  ? Icons.visibility_off_outlined
-                                  : Icons.visibility_outlined,
-                              color: Colors.grey[600],
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _isPasswordVisible = !_isPasswordVisible;
-                              });
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-
-                        // Remember Me Checkbox
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: Colors.grey[200]!, width: 1.5),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.04),
-                                blurRadius: 12,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              GestureDetector(
-                                onTap: () => setState(() => _rememberMe = !_rememberMe),
-                                child: Container(
-                                  width: 24,
-                                  height: 24,
-                                  decoration: BoxDecoration(
-                                    gradient: LinearGradient(
-                                      colors: _rememberMe
-                                          ? [Colors.blue.shade600, Colors.blue.shade700]
-                                          : [Colors.transparent, Colors.transparent],
-                                    ),
-                                    borderRadius: BorderRadius.circular(6),
-                                    border: Border.all(
-                                      color: _rememberMe 
-                                        ? Colors.blue.shade600 
-                                        : Colors.grey.shade400,
-                                      width: _rememberMe ? 2 : 1.5,
-                                    ),
-                                    boxShadow: [
-                                      if (_rememberMe)
-                                        BoxShadow(
-                                          color: Colors.blue.withValues(alpha: 0.3),
-                                          blurRadius: 8,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                    ],
-                                  ),
-                                  child: _rememberMe
-                                      ? const Icon(
-                                          Icons.check_rounded,
-                                          size: 18,
-                                          color: Colors.white,
-                                          shadows: [
-                                            Shadow(
-                                              color: Colors.black26,
-                                              offset: Offset(0, 1),
-                                              blurRadius: 3,
-                                            ),
-                                          ],
-                                        )
-                                      : null,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              
-                              Text(
-                                'Remember me',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w500,
-                                  color: Colors.grey[700],
-                                  letterSpacing: 0.2,
-                                  height: 1.3,
-                                ),
-                              ),
-                              
-                              const SizedBox(width: 8),
-                              Icon(
-                                Icons.lock_outline_rounded,
-                                size: 18,
-                                color: Colors.grey[500],
-                              ),
-                            ],
-                          ),
-                        ),
-
-                        const SizedBox(height: 16),
-
-                        // Error Message
-                        if (_errorMessage != null)
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: Colors.red.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.red.withValues(alpha: 0.3)),
-                            ),
-                            child: Text(
-                              _errorMessage!,
-                              style: const TextStyle(color: Colors.red),
-                              textAlign: TextAlign.center,
-                            ),
-                          ),
-                        if (_errorMessage != null) const SizedBox(height: 24),
-
-                        // Sign In Button
-                        SizedBox(
-                          height: 56,
-                          width: double.infinity,
-                          child: ElevatedButton(
-                            onPressed: _isLoading ? null : _signIn,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.blue[600],
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                              ),
-                              elevation: 0,
-                              shadowColor: Colors.blue[200],
-                            ),
-                            child: _isLoading
-                                ? const SizedBox(
-                                    height: 24,
-                                    width: 24,
-                                    child: CircularProgressIndicator(
-                                      color: Colors.white,
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Text(
-                                    'Sign In',
-                                    style: TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-
-                        GestureDetector(
-                          onTap: _showForgotPasswordDialog, // ✅ New function
-                          child: Text(
-                            'Forgot Password?',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: Colors.blue[600],
-                              decoration: TextDecoration.underline,
-                              decorationColor: Colors.blue[600],
-                              height: 1.2,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-
-
-
-
-
-
-
-                      ],
+                      ),
                     ),
                   ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHero(double height) {
+    return Container(
+      height: height,
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppTheme.brand, AppTheme.brandDeep],
+        ),
+      ),
+      child: CustomPaint(
+        painter: const _RoadPainter(),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 56),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.end,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.asset(
+                  'assets/logo.png',
+                  width: 60,
+                  height: 60,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) =>
+                      const Icon(Icons.two_wheeler_rounded, color: Colors.white, size: 48),
                 ),
               ),
-            ),
+              const SizedBox(height: 18),
+              Text(
+                'BILLK\nMOTOLINK LTD',
+                style: AppTheme.heading(
+                  color: Colors.white,
+                  fontSize: 34,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.8,
+                  height: 1.05,
+                ),
+              ),
+            ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildForm(ThemeData theme) {
+    final scheme = theme.colorScheme;
+    return Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Sign in', style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(
+            'Use your work email and password.',
+            style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 22),
+          _buildTextField(
+            controller: _emailController,
+            label: 'Email address',
+            icon: Icons.alternate_email_rounded,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            validator: (value) {
+              if (value == null || value.isEmpty) return 'Please enter your email';
+              final valid = RegExp(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$").hasMatch(value.trim());
+              return valid ? null : 'Enter a valid email address';
+            },
+          ),
+          const SizedBox(height: 14),
+          _buildTextField(
+            controller: _passwordController,
+            label: 'Password',
+            icon: Icons.lock_outline_rounded,
+            obscureText: !_isPasswordVisible,
+            autofillHints: const [AutofillHints.password],
+            onSubmitted: (_) {
+              if (!_isLoading) _signIn();
+            },
+            validator: (value) {
+              if (value == null || value.isEmpty) return 'Please enter your password';
+              return value.length < 6 ? 'Password must be at least 6 characters' : null;
+            },
+            suffixIcon: IconButton(
+              tooltip: _isPasswordVisible ? 'Hide password' : 'Show password',
+              icon: Icon(_isPasswordVisible ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+              onPressed: () => setState(() => _isPasswordVisible = !_isPasswordVisible),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: Text('Remember me', style: theme.textTheme.bodyMedium),
+            value: _rememberMe,
+            onChanged: (v) => setState(() => _rememberMe = v),
+          ),
+          if (_errorMessage != null) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: scheme.errorContainer,
+                borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+              ),
+              child: Text(_errorMessage!, style: TextStyle(color: scheme.onErrorContainer)),
+            ),
+          ],
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 56,
+            child: FilledButton(
+              style: FilledButton.styleFrom(shape: const StadiumBorder()),
+              onPressed: _isLoading ? null : _signIn,
+              child: _isLoading
+                  ? SizedBox.square(
+                      dimension: 22,
+                      child: CircularProgressIndicator(color: scheme.primary, strokeWidth: 2),
+                    )
+                  : const Text('Sign in'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Center(
+            child: TextButton(
+              onPressed: _showForgotPasswordDialog,
+              child: const Text('Forgot password?'),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -529,43 +467,76 @@ class _LoginPageState extends State<LoginPage> {
   Widget _buildTextField({
     required TextEditingController controller,
     required String label,
-    required String hint,
     required IconData icon,
     TextInputType? keyboardType,
+    Iterable<String>? autofillHints,
+    ValueChanged<String>? onSubmitted,
     bool obscureText = false,
     Widget? suffixIcon,
     String? Function(String?)? validator,
   }) {
+    final scheme = Theme.of(context).colorScheme;
+    OutlineInputBorder border([Color color = Colors.transparent]) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: color, width: 1.6),
+        );
     return TextFormField(
       controller: controller,
       keyboardType: keyboardType,
+      autofillHints: autofillHints,
+      textInputAction: onSubmitted == null ? TextInputAction.next : TextInputAction.done,
+      onFieldSubmitted: onSubmitted,
       obscureText: obscureText,
       validator: validator,
       decoration: InputDecoration(
         labelText: label,
-        hintText: hint,
-        prefixIcon: Icon(icon, color: Colors.blue[600]),
-        suffixIcon: suffixIcon,
         filled: true,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey[300]!),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.grey[300]!),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Colors.red, width: 1.5),
-        ),
-        labelStyle: TextStyle(color: Colors.grey[700]),
+        fillColor: scheme.surfaceContainerHigh,
+        prefixIcon: Icon(icon, color: scheme.primary),
+        suffixIcon: suffixIcon,
+        border: border(),
+        enabledBorder: border(),
+        focusedBorder: border(scheme.primary),
+        errorBorder: border(scheme.error),
+        focusedErrorBorder: border(scheme.error),
       ),
     );
   }
+}
+
+/// A winding road with its centre line, the screen's one decoration.
+class _RoadPainter extends CustomPainter {
+  const _RoadPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    final road = Path()
+      ..moveTo(w * 0.55, h * 1.05)
+      ..cubicTo(w * 1.05, h * 0.75, w * 0.45, h * 0.42, w * 1.1, h * 0.12);
+
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    canvas.drawPath(
+      road,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 74
+        ..color = Colors.white.withValues(alpha: 0.09),
+    );
+    final dash = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white.withValues(alpha: 0.55);
+    for (final metric in road.computeMetrics()) {
+      for (double d = 0; d < metric.length; d += 30) {
+        canvas.drawPath(metric.extractPath(d, d + 14), dash);
+      }
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _RoadPainter oldDelegate) => false;
 }

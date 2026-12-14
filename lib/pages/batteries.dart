@@ -212,7 +212,7 @@ class _BatteriesState extends State<Batteries> {
             const SizedBox(height: 12),
             Text(
               'No batteries available',
-              style: TextStyle(
+              style: AppTheme.heading(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,
                 color: scheme.onSurfaceVariant,
@@ -234,7 +234,7 @@ class _BatteriesState extends State<Batteries> {
       });
 
     return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 24),
       itemCount: sortedBatteries.length,
       itemBuilder: (context, index) {
         final entry = sortedBatteries[index];
@@ -334,7 +334,7 @@ class _BatteriesState extends State<Batteries> {
                                 children: [
                                   Text(
                                     batteryName,
-                                    style: TextStyle(
+                                    style: AppTheme.heading(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w700,
                                       color: scheme.onSurface,
@@ -785,4 +785,4 @@ class _BatteriesState extends State<Batteries> {
   }
 
 
-}
+}

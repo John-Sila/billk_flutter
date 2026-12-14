@@ -2,6 +2,7 @@ import 'package:billkmotolinkltd/services/toast_service.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class AssetManager extends StatefulWidget {
   const AssetManager({super.key});
@@ -423,7 +424,7 @@ class _AssetManagerState extends State<AssetManager> {
           builder: (context, snap) {
             if (!snap.hasData || snap.data!.docs.isEmpty) {
               return Container(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
                   borderRadius: BorderRadius.circular(16),
@@ -529,7 +530,7 @@ class _AssetManagerState extends State<AssetManager> {
   Widget _buildAssetList(ThemeData theme, String title, List<String> items, Function(String) onDelete) {
     if (items.isEmpty) {
       return Container(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(16),
@@ -620,7 +621,7 @@ class _AssetManagerState extends State<AssetManager> {
         foregroundColor: theme.colorScheme.onSurface,
       ),
       body: SingleChildScrollView(
-        padding: EdgeInsets.fromLTRB(20, 16, 20, MediaQuery.paddingOf(context).bottom + 20),
+        padding: EdgeInsets.fromLTRB(8, 16, 8, MediaQuery.paddingOf(context).bottom + 20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -730,7 +731,7 @@ class _AssetManagerState extends State<AssetManager> {
                   label: Text(addingBike ? 'Adding Bike...' : 'Add Bike'),
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: Colors.blue,
+                    backgroundColor: AppTheme.brand,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
@@ -798,7 +799,7 @@ class _AssetManagerState extends State<AssetManager> {
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       child: Container(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
           gradient: LinearGradient(

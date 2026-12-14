@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class ReportDamages extends StatefulWidget {
   const ReportDamages({super.key, required this.uid});
@@ -179,7 +180,7 @@ class _ReportDamagesState extends State<ReportDamages> {
       backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Column(
             children: [
               _buildHeroCard(cs),
@@ -250,13 +251,13 @@ class _ReportDamagesState extends State<ReportDamages> {
             child: Icon(Icons.build_circle_rounded, color: cs.primary),
           ),
           const SizedBox(width: 14),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Damage Wall',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  style: AppTheme.heading(fontSize: 18, fontWeight: FontWeight.w700),
                 ),
                 SizedBox(height: 4),
                 Text(
@@ -353,7 +354,7 @@ class _ReportDamagesState extends State<ReportDamages> {
         children: [
           Text(
             'Add Damage',
-            style: TextStyle(
+            style: AppTheme.heading(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: cs.onSurface,
@@ -414,7 +415,7 @@ class _ReportDamagesState extends State<ReportDamages> {
         children: [
           Text(
             'Damage Queue (${_damages.length})',
-            style: TextStyle(
+            style: AppTheme.heading(
               fontSize: 15,
               fontWeight: FontWeight.w700,
               color: cs.onSurface,
@@ -495,4 +496,4 @@ class _ReportDamagesState extends State<ReportDamages> {
       ),
     );
   }
-}
+}

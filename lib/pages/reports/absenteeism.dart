@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../theme/app_theme.dart';
+import '../../services/weekly_data_service.dart';
+import '../../widgets/app_charts.dart';
 
 /// Absenteeism report.
 ///
@@ -128,18 +130,18 @@ class _AbsenteeismState extends State<Absenteeism> {
       final duplicates = nameCounts.values.where((c) => c > 1).length;
 
       // 2. All weekly deviation records (read-only, existing collection).
-      final deviationsSnap = await firestore.collection('deviations').get();
+      final weeksMap = await WeeklyDataService.loadWeeks(firestore: firestore);
 
       final List<_WeekData> weeks = [];
-      for (final doc in deviationsSnap.docs) {
-        final range = _extractRange(doc.id);
+      for (final wkEntry in weeksMap.entries) {
+        final range = _extractRange(wkEntry.key);
         if (range == null) continue; // skip malformed/legacy labels safely
 
         final Map<String, Set<String>> presentByDay = {
           for (final d in _weekdayOrder) d: <String>{},
         };
 
-        final data = doc.data();
+        final data = wkEntry.value;
         data.forEach((userName, weekdaysRaw) {
           if (weekdaysRaw is! Map) return;
           for (final weekday in weekdaysRaw.keys) {
@@ -151,7 +153,7 @@ class _AbsenteeismState extends State<Absenteeism> {
         });
 
         weeks.add(_WeekData(
-          label: doc.id,
+          label: wkEntry.key,
           start: range.$1,
           end: range.$2,
           presentByDay: presentByDay,
@@ -226,16 +228,83 @@ class _AbsenteeismState extends State<Absenteeism> {
                   : RefreshIndicator(
                       onRefresh: _load,
                       child: ListView(
-                        padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                        padding: const EdgeInsets.fromLTRB(8, 4, 8, 24),
                         children: [
                           _buildHeaderCard(theme),
-                          const SizedBox(height: 14),
+                          const SizedBox(height: 8),
+                          _buildAttendanceCharts(theme),
+                          const SizedBox(height: 8),
                           ..._weeks.asMap().entries.map(
                                 (e) => _buildWeekTile(e.value, theme, e.key == 0),
                               ),
                         ],
                       ),
                     ),
+    );
+  }
+
+  /// Present vs absent per week (bars) with an overall donut. Uses exactly the
+  /// same counting rules as the week tiles below.
+  Widget _buildAttendanceCharts(ThemeData theme) {
+    final recent = _weeks.take(8).toList().reversed.toList();
+    final labels = <String>[];
+    final present = <double>[];
+    final absent = <double>[];
+    for (final week in recent) {
+      var p = 0, a = 0;
+      for (var i = 0; i < _weekdayOrder.length; i++) {
+        final day = week.start.add(Duration(days: i));
+        if (_isFutureDay(day)) continue;
+        final weekday = _weekdayOrder[day.weekday - 1];
+        final here = week.presentByDay[weekday] ?? <String>{};
+        for (final rider in _roster) {
+          if (!_riderApplicable(rider, day, weekday)) continue;
+          if (here.contains(rider.userName)) {
+            p++;
+          } else {
+            a++;
+          }
+        }
+      }
+      labels.add('${week.start.day}/${week.start.month}');
+      present.add(p.toDouble());
+      absent.add(a.toDouble());
+    }
+    final totalP = present.fold<double>(0, (s, v) => s + v);
+    final totalA = absent.fold<double>(0, (s, v) => s + v);
+    return Column(
+      children: [
+        ChartCard(
+          title: 'Attendance by week',
+          subtitle: 'Rider-days present vs absent (week starting)',
+          height: 170,
+          legend: [
+            LegendItem('Present', AppTheme.success),
+            LegendItem('Absent', AppTheme.danger),
+          ],
+          child: AppBarChart(
+            labels: labels,
+            series: [
+              ChartSeries('Present', present, color: AppTheme.success),
+              ChartSeries('Absent', absent, color: AppTheme.danger),
+            ],
+            barWidth: 9,
+          ),
+        ),
+        ChartCard(
+          title: 'Overall attendance',
+          subtitle: 'Last ${recent.length} weeks',
+          height: 150,
+          child: AppPieChart(
+            data: {'Present': totalP, 'Absent': totalA},
+            colors: {'Present': AppTheme.success, 'Absent': AppTheme.danger},
+            centerValue: (totalP + totalA) == 0 ? '–' : '${(totalP / (totalP + totalA) * 100).toStringAsFixed(0)}%',
+            centerTitle: 'present',
+            valueFormatter: (v) => v.round().toString(),
+            size: 150,
+          ),
+        ),
+      ],
     );
   }
 
@@ -332,13 +401,11 @@ class _AbsenteeismState extends State<Absenteeism> {
         border: Border.all(color: scheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(width: 4, color: latest ? scheme.primary : scheme.outlineVariant),
-            Expanded(
-              child: Theme(
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(left: BorderSide(color: latest ? scheme.primary : scheme.outlineVariant, width: 4)),
+        ),
+        child: Theme(
                 data: theme.copyWith(dividerColor: Colors.transparent),
                 child: ExpansionTile(
                   tilePadding: const EdgeInsets.fromLTRB(14, 4, 12, 4),
@@ -406,9 +473,6 @@ class _AbsenteeismState extends State<Absenteeism> {
                       : relevantDays.map((day) => _buildDayTile(week, day, theme)).toList(),
                 ),
               ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -637,7 +701,7 @@ class _AbsenteeismState extends State<Absenteeism> {
     final scheme = theme.colorScheme;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -662,7 +726,7 @@ class _AbsenteeismState extends State<Absenteeism> {
   Widget _buildErrorState(ThemeData theme) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(32),
+        padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [

@@ -1,8 +1,32 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+
+import '../../theme/app_theme.dart';
+import '../../widgets/app_charts.dart';
+
+/// One real file found on disk.
+class _StoredFile {
+  final String path;
+  final int bytes;
+  const _StoredFile(this.path, this.bytes);
+  String get name => path.split(RegExp(r'[\\/]')).last;
+}
+
+/// A group of files shown as one slice of the pie.
+class _Category {
+  final String key;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool clearable;
+  final List<_StoredFile> files = [];
+  _Category(this.key, this.title, this.subtitle, this.icon, {this.clearable = true});
+  int get bytes => files.fold(0, (s, f) => s + f.bytes);
+}
 
 class ViewAndClearAppData extends StatefulWidget {
   const ViewAndClearAppData({super.key});
@@ -12,372 +36,288 @@ class ViewAndClearAppData extends StatefulWidget {
 }
 
 class _ViewAndClearAppDataState extends State<ViewAndClearAppData> {
-  Map<String, dynamic> _storageInfo = {};
   bool _isLoading = true;
+  String? _error;
+  int _prefsKeys = 0;
+  int _imageCacheBytes = 0;
+  List<_Category> _categories = [];
 
   @override
   void initState() {
     super.initState();
-    _loadStorageInfo();
+    _load();
   }
 
-  Future<void> _loadStorageInfo() async {
-    setState(() => _isLoading = true);
-    
+  // ── Scanning ───────────────────────────────────────────────────────────
+  Future<List<_StoredFile>> _scan(Directory dir) async {
+    final out = <_StoredFile>[];
     try {
-      final info = await _getStorageDetails();
-      if (mounted) {
-        setState(() {
-          _storageInfo = info;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _storageInfo = {'error': e.toString()};
-          _isLoading = false;
-        });
-      }
-    }
-  }
-
-  Future<Map<String, dynamic>> _getStorageDetails() async {
-    // SharedPreferences size
-    final prefs = await SharedPreferences.getInstance();
-    final prefsKeys = prefs.getKeys();
-    final prefsSize = prefsKeys.length;
-
-    // Cache size
-    final cacheDir = await getTemporaryDirectory();
-    final cacheSize = await _getDirectorySize(cacheDir);
-
-    // App documents size
-    final appDir = await getApplicationDocumentsDirectory();
-    final appSize = await _getDirectorySize(appDir);
-
-    // ✅ FIXED: Proper Flutter image cache size
-    final paintingCacheSize = PaintingBinding.instance.imageCache
-        .currentSizeBytes;
-
-    return {
-      'sharedPrefs': prefsSize,
-      'cacheSize': cacheSize,
-      'appDataSize': appSize,
-      'imageCacheSize': paintingCacheSize,
-      'totalSize': cacheSize + appSize + paintingCacheSize,
-    };
-  }
-
-  Future<int> _getDirectorySize(Directory dir) async {
-    try {
-      final files = dir.listSync(recursive: true);
-      int total = 0;
-      for (final file in files) {
-        if (file is File) {
-          total += await file.length();
+      if (!await dir.exists()) return out;
+      await for (final e in dir.list(recursive: true, followLinks: false)) {
+        if (e is File) {
+          try {
+            out.add(_StoredFile(e.path, await e.length()));
+          } catch (_) {}
         }
       }
-      return total;
+    } catch (_) {}
+    return out;
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final seen = <String>{};
+      List<_StoredFile> fresh(List<_StoredFile> files) =>
+          files.where((f) => seen.add(f.path)).toList();
+
+      final cache = _Category('cache', 'Cache', 'Temporary files and cached downloads', Icons.cached_rounded);
+      final fonts = _Category('fonts', 'Downloaded fonts', 'Plus Jakarta Sans & Inter, fetched once', Icons.font_download_outlined);
+      final docs = _Category('docs', 'App documents', 'Files the app saved on this device', Icons.folder_outlined);
+      final db = _Category('db', 'Offline database', 'Firestore offline copy (managed by Firestore)', Icons.storage_rounded, clearable: false);
+
+      final tmp = await getTemporaryDirectory();
+      cache.files.addAll(fresh(await _scan(tmp)));
+
+      final support = await getApplicationSupportDirectory();
+      for (final f in fresh(await _scan(support))) {
+        final n = f.name.toLowerCase();
+        if (n.endsWith('.ttf') || n.endsWith('.otf')) {
+          fonts.files.add(f);
+        } else if (n.contains('firestore') || n.endsWith('.db') || n.endsWith('.sqlite') || n.contains('leveldb')) {
+          db.files.add(f);
+        } else {
+          docs.files.add(f);
+        }
+      }
+
+      final documents = await getApplicationDocumentsDirectory();
+      docs.files.addAll(fresh(await _scan(documents)));
+
+      // Android keeps the Firestore SQLite database next to the files dir.
+      try {
+        final databases = Directory('${documents.parent.path}${Platform.pathSeparator}databases');
+        db.files.addAll(fresh(await _scan(databases)));
+      } catch (_) {}
+
+      final prefs = await SharedPreferences.getInstance();
+
+      if (!mounted) return;
+      setState(() {
+        _prefsKeys = prefs.getKeys().length;
+        _imageCacheBytes = PaintingBinding.instance.imageCache.currentSizeBytes;
+        _categories = [cache, fonts, docs, db];
+        _isLoading = false;
+      });
     } catch (e) {
-      return 0;
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString();
+        _isLoading = false;
+      });
     }
   }
 
-  Future<void> _clearSharedPrefs() async {
+  // ── Clearing (empties folder contents, never the folder itself) ───────
+  Future<void> _emptyDir(Directory dir, {bool Function(File)? only}) async {
+    try {
+      if (!await dir.exists()) return;
+      await for (final e in dir.list(followLinks: false)) {
+        try {
+          if (only == null) {
+            await e.delete(recursive: true);
+          } else if (e is File) {
+            if (only(e)) await e.delete();
+          } else if (e is Directory) {
+            await _emptyDir(e, only: only);
+          }
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  bool _isFont(File f) {
+    final p = f.path.toLowerCase();
+    return p.endsWith('.ttf') || p.endsWith('.otf');
+  }
+
+  Future<void> _clear(String key) async {
+    switch (key) {
+      case 'cache':
+        await _emptyDir(await getTemporaryDirectory());
+        await DefaultCacheManager().emptyCache();
+        PaintingBinding.instance.imageCache.clear();
+        PaintingBinding.instance.imageCache.clearLiveImages();
+        break;
+      case 'fonts':
+        await _emptyDir(await getApplicationSupportDirectory(), only: _isFont);
+        break;
+      case 'docs':
+        await _emptyDir(await getApplicationDocumentsDirectory());
+        break;
+    }
+  }
+
+  Future<void> _clearPrefs() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.clear();
-    _showSuccess('Shared Preferences cleared');
   }
 
-  Future<void> _clearCache() async {
-    final cacheDir = await getTemporaryDirectory();
-    await cacheDir.delete(recursive: true);
-    await DefaultCacheManager().emptyCache();
-    _showSuccess('Cache cleared');
+  Future<bool> _confirm(String title, String message) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Clear')),
+        ],
+      ),
+    );
+    return ok == true;
   }
 
-  Future<void> _clearAppData() async {
-    final appDir = await getApplicationDocumentsDirectory();
-    await appDir.delete(recursive: true);
-    _showSuccess('App Data cleared');
+  void _toast(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _clearCategory(_Category c) async {
+    if (!await _confirm('Clear ${c.title.toLowerCase()}?', 'This frees ${_fmt(c.bytes)}. Nothing here is account data.')) return;
+    await _clear(c.key);
+    _toast('${c.title} cleared');
+    await _load();
   }
 
   Future<void> _clearAll() async {
-    await _clearSharedPrefs();
-    await _clearCache();
-    await _clearAppData();
-    _loadStorageInfo();
-  }
-
-  void _showSuccess(String message) {
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Row(
-            children: [
-              const Icon(Icons.check_circle, color: Colors.white),
-              const SizedBox(width: 12),
-              Text(message),
-            ],
-          ),
-          backgroundColor: Colors.green,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      _loadStorageInfo();
+    if (!await _confirm('Clear everything?', 'Clears cache, downloaded fonts, app documents and saved settings. You will stay signed in; the app re-downloads what it needs.')) return;
+    for (final k in ['cache', 'fonts', 'docs']) {
+      await _clear(k);
     }
+    await _clearPrefs();
+    _toast('All local data cleared');
+    await _load();
   }
 
-  String _formatBytes(int bytes) {
+  // ── Formatting ─────────────────────────────────────────────────────────
+  String _fmt(int bytes) {
     if (bytes < 1024) return '$bytes B';
     if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
+  // ── UI ─────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        title: const Text('Storage Manager', style: TextStyle(fontWeight: FontWeight.w700)),
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        foregroundColor: theme.colorScheme.onSurface,
+        title: const Text('Storage Manager'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadStorageInfo,
-          ),
+          IconButton(tooltip: 'Rescan', icon: const Icon(Icons.refresh_rounded), onPressed: _isLoading ? null : _load),
         ],
       ),
       body: _isLoading
-          ? Center(child: CircularProgressIndicator(color: theme.colorScheme.primary))
-          : CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Header
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(28),
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              colors: [
-                                theme.colorScheme.primary.withValues(alpha: 0.1),
-                                theme.colorScheme.primaryContainer,
-                              ],
-                            ),
-                            borderRadius: BorderRadius.circular(24),
-                            border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.2)),
-                          ),
-                          child: Column(
-                            children: [
-                              Icon(Icons.storage, size: 48, color: theme.colorScheme.primary),
-                              const SizedBox(height: 16),
-                              Text(
-                                'App Storage',
-                                style: theme.textTheme.headlineSmall?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
-                              Text(
-                                _formatBytes(_storageInfo['totalSize'] ?? 0),
-                                style: theme.textTheme.titleLarge?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                  color: theme.colorScheme.onSurface,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 32),
-
-                        // Storage Cards
-                        ...[
-                          {
-                            'title': 'Shared Preferences',
-                            'size': _storageInfo['sharedPrefs'] ?? 0,
-                            'unit': 'keys',
-                            'icon': Icons.settings,
-                            'color': theme.colorScheme.primary,
-                            'onClear': _clearSharedPrefs,
-                          },
-                          {
-                            'title': 'Cache Files',
-                            'size': _storageInfo['cacheSize'] ?? 0,
-                            'unit': 'bytes',
-                            'icon': Icons.folder,
-                            'color': theme.colorScheme.secondary,
-                            'onClear': _clearCache,
-                          },
-                          {
-                            'title': 'App Documents',
-                            'size': _storageInfo['appDataSize'] ?? 0,
-                            'unit': 'bytes',
-                            'icon': Icons.description,
-                            'color': theme.colorScheme.tertiary,
-                            'onClear': _clearAppData,
-                          },
-                          {
-                            'title': 'Image Cache',
-                            'size': _storageInfo['imageCacheSize'] ?? 0,
-                            'unit': 'bytes',
-                            'icon': Icons.image,
-                            'color': theme.colorScheme.error,
-                            'onClear': _clearCache,
-                          },
-                        ].map((stat) => _buildStorageCard(theme, stat)),
-                        const SizedBox(height: 32),
-
-                        // Clear All Button
-                        _buildClearAllButton(theme),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+              ? Padding(
+                  padding: AppTheme.pagePadding,
+                  child: Text('Could not read storage: $_error', style: TextStyle(color: scheme.error)),
+                )
+              : _buildBody(theme, scheme),
     );
   }
 
-  Widget _buildStorageCard(ThemeData theme, Map<String, dynamic> stat) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.surfaceTint.withValues(alpha: 0.1),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: stat['onClear'],
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [stat['color'].withValues(alpha: 0.2), stat['color'].withValues(alpha: 0.1)],
-                    ),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Icon(stat['icon'], color: stat['color'], size: 24),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        stat['title'],
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${_formatBytes(stat['size'])} (${stat['size']} ${stat['unit']})',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(Icons.delete_outline, color: theme.colorScheme.error),
-              ],
-            ),
+  Widget _buildBody(ThemeData theme, ColorScheme scheme) {
+    final palette = AppTheme.chartPalette(scheme);
+    final total = _categories.fold<int>(0, (s, c) => s + c.bytes);
+    final allFiles = _categories.expand((c) => c.files).toList();
+
+    final pie = <String, double>{};
+    final colors = <String, Color>{};
+    for (var i = 0; i < _categories.length; i++) {
+      final c = _categories[i];
+      pie[c.title] = c.bytes.toDouble();
+      colors[c.title] = palette[i % palette.length];
+    }
+
+    return ListView(
+      padding: AppTheme.pagePadding,
+      children: [
+        ChartCard(
+          title: 'Where your storage goes',
+          subtitle: '${allFiles.length} files on this device',
+          height: 176,
+          child: AppPieChart(
+            data: pie,
+            colors: colors,
+            centerValue: _fmt(total),
+            centerTitle: 'total',
+            valueFormatter: (v) => _fmt(v.round()),
           ),
         ),
-      ),
+        const SizedBox(height: 4),
+        for (var i = 0; i < _categories.length; i++) _categoryTile(theme, scheme, _categories[i], palette[i % palette.length]),
+        Card(
+          child: ListTile(
+            leading: Icon(Icons.tune_rounded, color: scheme.secondary),
+            title: const Text('Saved settings'),
+            subtitle: Text('$_prefsKeys saved preference${_prefsKeys == 1 ? '' : 's'}  ·  image cache in memory ${_fmt(_imageCacheBytes)}'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 50,
+          child: FilledButton.icon(
+            style: FilledButton.styleFrom(backgroundColor: scheme.error, foregroundColor: scheme.onError),
+            onPressed: _clearAll,
+            icon: const Icon(Icons.delete_sweep_outlined),
+            label: const Text('Clear all local data'),
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
     );
   }
 
-  Widget _buildClearAllButton(ThemeData theme) {
-    return Container(
-      width: double.infinity,
-      height: 60,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [theme.colorScheme.error, theme.colorScheme.errorContainer],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: theme.colorScheme.error.withValues(alpha: 0.3),
-            blurRadius: 16,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: () => showDialog(
-            context: context,
-            builder: (context) => AlertDialog(
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              title: Row(
+  Widget _categoryTile(ThemeData theme, ColorScheme scheme, _Category c, Color color) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(10)),
+              child: Icon(c.icon, color: color, size: 20),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.warning, color: theme.colorScheme.error),
-                  const SizedBox(width: 12),
-                  Text('Clear All Data?', style: theme.textTheme.titleLarge),
+                  Text(c.title, style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 2),
+                  Text('${c.subtitle}  ·  ${c.files.length} file${c.files.length == 1 ? '' : 's'}', style: theme.textTheme.bodySmall),
                 ],
               ),
-              content: Text(
-                'This will permanently delete all app data including cache, preferences, and stored files. This action cannot be undone.',
-                style: theme.textTheme.bodyMedium,
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text('Cancel', style: TextStyle(color: theme.colorScheme.onSurface)),
-                ),
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.colorScheme.error,
-                    foregroundColor: Colors.white,
-                  ),
-                  onPressed: () {
-                    Navigator.pop(context);
-                    _clearAll();
-                  },
-                  child: const Text('Clear All'),
-                ),
-              ],
             ),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.clear_all, color: Colors.white),
+            Text(_fmt(c.bytes), style: AppTheme.number(fontSize: 15, color: scheme.onSurface)),
+            if (c.clearable)
+              IconButton(
+                tooltip: 'Clear',
+                icon: Icon(Icons.delete_outline_rounded, color: c.files.isEmpty ? scheme.outline : scheme.error),
+                onPressed: c.files.isEmpty ? null : () => _clearCategory(c),
+              )
+            else
               const SizedBox(width: 12),
-              const Text(
-                'Clear All Storage',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 16),
-              ),
-            ],
-          ),
+          ],
         ),
       ),
     );

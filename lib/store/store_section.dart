@@ -545,7 +545,7 @@ class ItemDetailsPage extends StatelessWidget {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -748,4 +748,4 @@ class ItemDetailsPage extends StatelessWidget {
       ),
     );
   }
-}
+}

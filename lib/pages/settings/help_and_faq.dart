@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class HelpAndFAQ extends StatelessWidget {
   const HelpAndFAQ({super.key});
@@ -101,9 +102,9 @@ class HelpAndFAQ extends StatelessWidget {
     return Scaffold(
       backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Help & FAQ',
-          style: TextStyle(
+          style: AppTheme.heading(
             fontWeight: FontWeight.w700,
             fontSize: 20,
           ),
@@ -172,14 +173,14 @@ class HelpAndFAQ extends StatelessWidget {
         slivers: [
           SliverToBoxAdapter(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+              padding: const EdgeInsets.fromLTRB(10, 20, 10, 32),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   // Hero Header
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(28),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
@@ -410,7 +411,7 @@ class HelpAndFAQ extends StatelessWidget {
   Widget _buildOperationalNote(ThemeData theme) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [

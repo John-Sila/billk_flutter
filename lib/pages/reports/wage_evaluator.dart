@@ -6,6 +6,9 @@ import 'package:intl/intl.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import 'package:billkmotolinkltd/utils/week_utils.dart';
+import 'package:billkmotolinkltd/services/weekly_data_service.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class WageEvaluatorScreen extends StatefulWidget {
   const WageEvaluatorScreen({super.key});
@@ -52,6 +55,7 @@ class _WageEvaluatorScreenState extends State<WageEvaluatorScreen> {
   double totalGross = 0;
   int workedDays = 0;
   double dailyTarget = 3250;
+  double dailyWage = 500; // per-user, edited in Profiles
   double total = 0;
 
   Map<String, dynamic> dailyRecords = {};
@@ -78,20 +82,11 @@ class _WageEvaluatorScreenState extends State<WageEvaluatorScreen> {
   void calculateTotal() {
     setState(() {
       total = ((totalGross - (dailyTarget * workedDays)) * 0.79 * 0.5) +
-          (500 * workedDays);
+          (dailyWage * workedDays);
     });
   }
 
-  String getWeekLabel(DateTime date) {
-    int dayOfYear = int.parse(DateFormat("D").format(date));
-    int weekNumber = ((dayOfYear - date.weekday + 10) / 7).floor();
-
-    final firstDayOfWeek = date.subtract(Duration(days: date.weekday - 1));
-    final lastDayOfWeek = firstDayOfWeek.add(const Duration(days: 6));
-
-    final formatter = DateFormat("dd MMM yyyy");
-    return "Week $weekNumber (${formatter.format(firstDayOfWeek)} to ${formatter.format(lastDayOfWeek)})";
-  }
+  String getWeekLabel(DateTime date) => WeekUtils.weekLabel(date);
 
   Future<Uint8List> loadAssetImage(String path) async {
     final data = await rootBundle.load(path);
@@ -163,6 +158,7 @@ class _WageEvaluatorScreenState extends State<WageEvaluatorScreen> {
               selectedUserName = data['userName'];
               dailyTarget = (data['dailyTarget'] ?? 3250).toDouble();
               _dailyTargetController.text = dailyTarget.toStringAsFixed(2);
+              dailyWage = double.tryParse('${data['dailyWage']}') ?? 500;
             });
 
             await fetchWeeklyTotals(data['userName']);
@@ -234,6 +230,7 @@ class _WageEvaluatorScreenState extends State<WageEvaluatorScreen> {
           _metricRow(context, "Total Gross", currencyFormat.format(totalGross)),
           _metricRow(context, "Worked Days", "$workedDays"),
           _metricRow(context, "Daily Target", currencyFormat.format(dailyTarget)),
+          _metricRow(context, "Daily Wage", currencyFormat.format(dailyWage)),
 
           const SizedBox(height: 12),
 
@@ -277,12 +274,10 @@ class _WageEvaluatorScreenState extends State<WageEvaluatorScreen> {
     final now = DateTime.now();
     final weekLabel = getWeekLabel(now);
 
-    final doc = await FirebaseFirestore.instance
-        .collection('deviations')
-        .doc(weekLabel)
-        .get();
+    final weeks = await WeeklyDataService.loadWeeks();
+    final weekData = weeks[weekLabel];
 
-    if (!doc.exists) {
+    if (weekData == null) {
       setState(() {
         totalGross = 0;
         workedDays = 0;
@@ -292,7 +287,7 @@ class _WageEvaluatorScreenState extends State<WageEvaluatorScreen> {
       return;
     }
 
-    final data = doc.data() as Map<String, dynamic>;
+    final data = weekData;
 
     if (!data.containsKey(userName)) {
       setState(() {
@@ -728,7 +723,7 @@ class _WageEvaluatorScreenState extends State<WageEvaluatorScreen> {
 
     final pdf = pw.Document();
 
-    final double wagePerDay = 500;
+    final double wagePerDay = dailyWage;
     final double factor1 = 0.79;
     final double factor2 = 0.5;
     final double targetDeduction = dailyTarget * workedDays;
@@ -919,7 +914,7 @@ class _WageEvaluatorScreenState extends State<WageEvaluatorScreen> {
         elevation: 0,
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -989,13 +984,13 @@ class _WageEvaluatorScreenState extends State<WageEvaluatorScreen> {
 
   Widget _buildTotalCard(ThemeData theme, bool isDark) {
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: isDark
             ? Colors.blueGrey.withValues(alpha: 0.2)
-            : Colors.blue.withValues(alpha: 0.05),
+            : AppTheme.brand.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
+        border: Border.all(color: AppTheme.brand.withValues(alpha: 0.3)),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1006,14 +1001,14 @@ class _WageEvaluatorScreenState extends State<WageEvaluatorScreen> {
           ),
           Text(
             "KES ${total.toStringAsFixed(2)}",
-            style: TextStyle(
+            style: AppTheme.heading(
               fontSize: 24,
               fontWeight: FontWeight.bold,
-              color: isDark ? Colors.blue[200] : Colors.blue[800],
+              color: isDark ? AppTheme.brandSoft : AppTheme.brandDeep,
             ),
           ),
         ],
       ),
     );
   }
-}
+}

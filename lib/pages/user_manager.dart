@@ -2,6 +2,7 @@ import 'package:billkmotolinkltd/services/toast_service.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class FullScreenLoader extends StatelessWidget {
   const FullScreenLoader({super.key});
@@ -150,6 +151,7 @@ class _UserManagerState extends State<UserManager> {
         "lastClockDate": Timestamp.now(),
         "currentInAppBalance": 0,
         "dailyTarget": 2200,
+        "dailyWage": 500,
         "gender": userGender,
         "sundayTarget": 670,
         "isWorkingOnSunday": false,
@@ -183,16 +185,16 @@ class _UserManagerState extends State<UserManager> {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(14),
           child: Form(
             key: _formKey,
             child: ListView(
               padding: const EdgeInsets.only(bottom: 32),
               children: [
                 // Header
-                const Text(
+                Text(
                   'Create New User',
-                  style: TextStyle(
+                  style: AppTheme.heading(
                     fontSize: 28,
                     fontWeight: FontWeight.bold,
                     color: Colors.grey,
@@ -321,17 +323,17 @@ class _UserManagerState extends State<UserManager> {
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue[600],
+                      backgroundColor: AppTheme.brand,
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
                       elevation: 0,
-                      shadowColor: Colors.blue[200],
+                      shadowColor: AppTheme.brandSoft,
                     ),
-                    child: const Text(
+                    child: Text(
                       'Create User Account',
-                      style: TextStyle(
+                      style: AppTheme.heading(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
@@ -364,7 +366,7 @@ class _UserManagerState extends State<UserManager> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(icon, color: Colors.blue[600]),
+        prefixIcon: Icon(icon, color: AppTheme.brand),
         filled: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         border: OutlineInputBorder(
@@ -377,7 +379,7 @@ class _UserManagerState extends State<UserManager> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+          borderSide: BorderSide(color: AppTheme.brand, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -410,7 +412,7 @@ class _UserManagerState extends State<UserManager> {
       decoration: InputDecoration(
         labelText: label,
         hintText: hint,
-        prefixIcon: Icon(icon, color: Colors.blue[600]),
+        prefixIcon: Icon(icon, color: AppTheme.brand),
         filled: true,
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
         border: OutlineInputBorder(
@@ -423,7 +425,7 @@ class _UserManagerState extends State<UserManager> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(color: Colors.blue[600]!, width: 2),
+          borderSide: BorderSide(color: AppTheme.brand, width: 2),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -433,4 +435,4 @@ class _UserManagerState extends State<UserManager> {
     );
   }
 
-}
+}

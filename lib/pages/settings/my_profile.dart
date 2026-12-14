@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../services/firebase_global.dart';
 import 'package:intl/intl.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class MyProfile extends StatelessWidget {
   const MyProfile({super.key});
@@ -31,15 +32,9 @@ class MyProfile extends StatelessWidget {
           }
 
           final userData = snapshot.data!;
+          final theme = Theme.of(context);
           return AnnotatedRegion<SystemUiOverlayStyle>(
-            // The hero is always dark, so keep status-bar icons light while
-            // this page is open.
-            value: const SystemUiOverlayStyle(
-              statusBarColor: Colors.transparent,
-              statusBarIconBrightness: Brightness.light,
-              statusBarBrightness: Brightness.dark,
-              systemNavigationBarColor: Colors.transparent,
-            ),
+            value: AppTheme.overlayFor(theme.brightness),
             child: CustomScrollView(
               physics: const BouncingScrollPhysics(
                 parent: AlwaysScrollableScrollPhysics(),
@@ -107,7 +102,7 @@ class _ErrorView extends StatelessWidget {
     return SafeArea(
       child: Center(
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: const EdgeInsets.all(20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -150,11 +145,10 @@ class _ProfileAppBar extends StatelessWidget {
   final Map<String, dynamic> userData;
   const _ProfileAppBar({required this.userData});
 
-  static const Color _heroTop = Color(0xFF0E5F57);
-  static const Color _heroBottom = Color(0xFF06302C);
-
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final topInset = MediaQuery.of(context).padding.top;
     final profilePic = userData['pfp_url'] ??
         'https://img.icons8.com/liquid-glass-color/1200/user-male-circle.jpg';
@@ -168,12 +162,12 @@ class _ProfileAppBar extends StatelessWidget {
     return SliverAppBar(
       pinned: true,
       expandedHeight: expandedHeight,
-      backgroundColor: _heroBottom,
+      backgroundColor: scheme.surfaceContainerLow,
       surfaceTintColor: Colors.transparent,
-      foregroundColor: Colors.white,
+      foregroundColor: scheme.onSurface,
       elevation: 0,
       scrolledUnderElevation: 0,
-      systemOverlayStyle: SystemUiOverlayStyle.light,
+      systemOverlayStyle: AppTheme.overlayFor(theme.brightness),
       flexibleSpace: LayoutBuilder(
         builder: (context, constraints) {
           final minExtent = topInset + collapsedBody;
@@ -187,13 +181,9 @@ class _ProfileAppBar extends StatelessWidget {
             fit: StackFit.expand,
             children: [
               // Brand gradient, reaching all the way up behind the status bar
-              const DecoratedBox(
+              DecoratedBox(
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [_heroTop, _heroBottom],
-                  ),
+                  gradient: AppTheme.surfaceHeaderGradient(theme),
                 ),
               ),
 
@@ -222,13 +212,13 @@ class _ProfileAppBar extends StatelessWidget {
                       _Avatar(profilePic: profilePic, isActive: isActive),
                       const SizedBox(height: 12),
                       Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 24),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
                         child: Text(
                           name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Colors.white,
+                          style: AppTheme.heading(
+                            color: scheme.onSurface,
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.4,
@@ -240,13 +230,13 @@ class _ProfileAppBar extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
+                          color: scheme.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             rank.toUpperCase(),
-                            style: const TextStyle(
-                              color: Colors.white,
+                            style: AppTheme.body(
+                              color: scheme.onSurfaceVariant,
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 1.1,
@@ -273,8 +263,8 @@ class _ProfileAppBar extends StatelessWidget {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: AppTheme.heading(
+                        color: scheme.onSurface,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         letterSpacing: -0.2,
@@ -284,22 +274,6 @@ class _ProfileAppBar extends StatelessWidget {
                 ),
               ),
 
-              // Rounded lip where the hero meets the page
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: -1,
-                child: Opacity(
-                  opacity: 1 - t,
-                  child: Container(
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).scaffoldBackgroundColor,
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-                    ),
-                  ),
-                ),
-              ),
             ],
           );
         },
@@ -315,12 +289,13 @@ class _Ring extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: opacity),
+        color: primary.withValues(alpha: opacity),
       ),
     );
   }
@@ -333,6 +308,7 @@ class _Avatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       width: 96,
       height: 96,
@@ -344,10 +320,12 @@ class _Avatar extends StatelessWidget {
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.white.withValues(alpha: 0.25),
+                            color: scheme.surfaceContainerHighest,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.25),
+                  color: Colors.black.withValues(
+                    alpha: scheme.brightness == Brightness.dark ? 0.2 : 0.08,
+                  ),
                   blurRadius: 16,
                   offset: const Offset(0, 6),
                 ),
@@ -358,8 +336,8 @@ class _Avatar extends StatelessWidget {
                 profilePic,
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => Container(
-                  color: Colors.white24,
-                  child: const Icon(Icons.person_rounded, color: Colors.white, size: 44),
+                  color: scheme.surfaceContainerHigh,
+                  child: Icon(Icons.person_rounded, color: scheme.onSurfaceVariant, size: 44),
                 ),
               ),
             ),
@@ -371,9 +349,9 @@ class _Avatar extends StatelessWidget {
               width: 20,
               height: 20,
               decoration: BoxDecoration(
-                color: isActive ? const Color(0xFF22C55E) : Colors.grey,
+                color: isActive ? const Color(0xFF22C55E) : scheme.outline,
                 shape: BoxShape.circle,
-                border: Border.all(color: _ProfileAppBar._heroBottom, width: 3),
+                border: Border.all(color: scheme.surfaceContainerHigh, width: 3),
               ),
             ),
           ),
@@ -674,7 +652,7 @@ class _StatCard extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: TextStyle(
+              style: AppTheme.heading(
                 fontSize: 21,
                 fontWeight: FontWeight.w800,
                 color: scheme.onSurface,

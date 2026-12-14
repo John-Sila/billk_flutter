@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class ActivityScheduler extends StatefulWidget {
   const ActivityScheduler({super.key});
@@ -284,9 +285,9 @@ class _ActivitySchedulerState extends State<ActivityScheduler> {
               child: const Icon(Icons.schedule, color: Colors.teal),
             ),
             const SizedBox(width: 12),
-            const Text(
+            Text(
               "Plan Team Activity",
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18),
+              style: AppTheme.heading(fontWeight: FontWeight.w700, fontSize: 18),
             ),
           ],
         ),
@@ -327,7 +328,7 @@ class _ActivitySchedulerState extends State<ActivityScheduler> {
           child: LayoutBuilder(
             builder: (context, constraints) {
               return SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
+                padding: EdgeInsets.fromLTRB(8, 20, 8, MediaQuery.of(context).viewInsets.bottom + 20),
                 child: ConstrainedBox(
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: IntrinsicHeight(
@@ -337,7 +338,7 @@ class _ActivitySchedulerState extends State<ActivityScheduler> {
                         // Header illustration
                         Container(
                           margin: const EdgeInsets.only(bottom: 32),
-                          padding: const EdgeInsets.all(24),
+                          padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
@@ -383,7 +384,7 @@ class _ActivitySchedulerState extends State<ActivityScheduler> {
 
                         // Title Field
                         Container(
-                          padding: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: theme.colorScheme.surface,
                             borderRadius: BorderRadius.circular(20),
@@ -449,7 +450,7 @@ class _ActivitySchedulerState extends State<ActivityScheduler> {
 
                         // Description Field
                         Container(
-                          padding: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
                             color: theme.colorScheme.surface,
                             borderRadius: BorderRadius.circular(20),
@@ -516,7 +517,7 @@ class _ActivitySchedulerState extends State<ActivityScheduler> {
                         GestureDetector(
                           onTap: _pickDate,
                           child: Container(
-                            padding: const EdgeInsets.all(20),
+                            padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: colors.surface,
                               borderRadius: BorderRadius.circular(20),
@@ -579,7 +580,7 @@ class _ActivitySchedulerState extends State<ActivityScheduler> {
                         GestureDetector(
                           onTap: _pickTime,
                           child: Container(
-                            padding: const EdgeInsets.all(20),
+                            padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: colors.surface,
                               borderRadius: BorderRadius.circular(20),
@@ -681,7 +682,7 @@ class _ActivitySchedulerState extends State<ActivityScheduler> {
 
                                   Text(
                                     _isSubmitting ? "Posting..." : "Schedule Team Activity",
-                                    style: const TextStyle(
+                                    style: AppTheme.heading(
                                       fontSize: 18,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.5,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
+import 'package:billkmotolinkltd/theme/app_theme.dart';
 
 class AppNotifications extends StatefulWidget {
   const AppNotifications({super.key});
@@ -85,9 +86,9 @@ class _AppNotificationsState extends State<AppNotifications> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'Notifications',
-          style: TextStyle(
+          style: AppTheme.heading(
             fontWeight: FontWeight.bold,
             fontSize: 20,
           ),
@@ -127,7 +128,7 @@ class _AppNotificationsState extends State<AppNotifications> {
           }
 
           return ListView.builder(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             itemCount: notifications.length,
             itemBuilder: (context, index) {
               final notification = notifications[index];
@@ -145,7 +146,7 @@ class _AppNotificationsState extends State<AppNotifications> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            padding: const EdgeInsets.all(32),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               shape: BoxShape.circle,
             ),
@@ -158,7 +159,7 @@ class _AppNotificationsState extends State<AppNotifications> {
           const SizedBox(height: 24),
           Text(
             'No notifications yet',
-            style: TextStyle(
+            style: AppTheme.heading(
               fontSize: 20,
               fontWeight: FontWeight.w600,
               color: Colors.grey[700],
@@ -184,11 +185,11 @@ class _AppNotificationsState extends State<AppNotifications> {
       margin: const EdgeInsets.only(bottom: 16),
       child: Card(
         elevation: isUnread ? 8 : 2,
-        shadowColor: isUnread ? Colors.blue[100] : Colors.grey[200],
+        shadowColor: isUnread ? AppTheme.brandSoft : Colors.grey[200],
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(20),
           side: isUnread
-              ? BorderSide(color: Colors.blue[100]!, width: 2)
+              ? BorderSide(color: AppTheme.brandSoft, width: 2)
               : BorderSide.none,
         ),
         child: InkWell(
@@ -205,7 +206,7 @@ class _AppNotificationsState extends State<AppNotifications> {
                 }
               : null,
           child: Container(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(20),
             ),
@@ -218,7 +219,7 @@ class _AppNotificationsState extends State<AppNotifications> {
                   height: 8,
                   margin: const EdgeInsets.only(top: 4),
                   decoration: BoxDecoration(
-                    color: isUnread ? Colors.blue[600] : Colors.transparent,
+                    color: isUnread ? AppTheme.brand : Colors.transparent,
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -247,7 +248,7 @@ class _AppNotificationsState extends State<AppNotifications> {
                                 vertical: 4,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.blue[600],
+                                color: AppTheme.brand,
                                 borderRadius: BorderRadius.circular(12),
                               ),
                               child: const Text(
@@ -264,7 +265,7 @@ class _AppNotificationsState extends State<AppNotifications> {
                       const SizedBox(height: 8),
                       Text(
                         notification.message,
-                        style: TextStyle(
+                        style: AppTheme.heading(
                           fontSize: 16,
                           height: 1.4,
                           color: Colors.grey[700],
