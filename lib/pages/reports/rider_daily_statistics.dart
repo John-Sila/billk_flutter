@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 import 'package:billkmotolinkltd/utils/week_utils.dart';
 import 'package:billkmotolinkltd/widgets/app_charts.dart';
+import 'package:billkmotolinkltd/widgets/smooth_collapsible.dart';
 
 class RiderDailyStatistics extends StatefulWidget {
   const RiderDailyStatistics({super.key});
@@ -544,15 +545,11 @@ class _RiderDailyStatisticsState extends State<RiderDailyStatistics> {
         border: Border.all(color: scheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Theme(
-        data: theme.copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
+      child: SmoothCollapsible(
           key: ValueKey('$userId-$_filter'),
           initiallyExpanded: _filter == _DailyFilter.graphs,
           tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
           childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-          shape: const Border(),
-          collapsedShape: const Border(),
           leading: CircleAvatar(
             radius: 19,
             backgroundColor: scheme.primaryContainer,
@@ -611,7 +608,6 @@ class _RiderDailyStatisticsState extends State<RiderDailyStatistics> {
                     ...filteredClockouts!.map((dayEntry) => _buildDayCard(dayEntry, theme)),
                 ],
         ),
-      ),
     );
   }
 

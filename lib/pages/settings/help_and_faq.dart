@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:billkmotolinkltd/theme/app_theme.dart';
+import 'package:billkmotolinkltd/widgets/smooth_collapsible.dart';
 
 class HelpAndFAQ extends StatelessWidget {
   const HelpAndFAQ({super.key});
@@ -343,7 +344,7 @@ class HelpAndFAQ extends StatelessWidget {
               ),
             ],
           ),
-          child: ExpansionTile(
+          child: SmoothCollapsible(
             tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             expandedCrossAxisAlignment: CrossAxisAlignment.start,
@@ -382,13 +383,6 @@ class HelpAndFAQ extends StatelessWidget {
             ),
             collapsedBackgroundColor: theme.colorScheme.surface,
             backgroundColor: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            collapsedShape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            clipBehavior: Clip.antiAlias,
             children: [
               SizedBox(
                 width: double.infinity,

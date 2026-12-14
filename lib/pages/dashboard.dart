@@ -15,6 +15,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:billkmotolinkltd/widgets/smooth_collapsible.dart';
 
 class Dashboard extends StatefulWidget {
   /// The dashboard draws its own edge-to-edge header, so the shell hands it
@@ -1721,11 +1722,8 @@ class _DashboardState extends State<Dashboard> {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: theme.colorScheme.outlineVariant, width: 1),
       ),
-      child: Theme(
-        data: theme.copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          collapsedShape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: SmoothCollapsible(
+        borderRadius: BorderRadius.circular(12),
           tilePadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
           childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
           title: Row(
@@ -1750,7 +1748,6 @@ class _DashboardState extends State<Dashboard> {
             ...ridersMap.entries.map((riderEntry) => _buildCompactRiderTile(riderEntry, theme)),
           ],
         ),
-      ),
     );
   }
 

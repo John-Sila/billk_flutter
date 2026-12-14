@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../theme/app_theme.dart';
 import '../../services/weekly_data_service.dart';
 import '../../widgets/app_charts.dart';
+import 'package:billkmotolinkltd/widgets/smooth_collapsible.dart';
 
 /// Absenteeism report.
 ///
@@ -405,13 +406,9 @@ class _AbsenteeismState extends State<Absenteeism> {
         decoration: BoxDecoration(
           border: Border(left: BorderSide(color: latest ? scheme.primary : scheme.outlineVariant, width: 4)),
         ),
-        child: Theme(
-                data: theme.copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
+        child: SmoothCollapsible(
                   tilePadding: const EdgeInsets.fromLTRB(14, 4, 12, 4),
                   childrenPadding: const EdgeInsets.fromLTRB(0, 0, 0, 6),
-                  shape: const Border(),
-                  collapsedShape: const Border(),
                   title: Text(
                     week.label,
                     style: theme.textTheme.titleSmall?.copyWith(
@@ -472,7 +469,6 @@ class _AbsenteeismState extends State<Absenteeism> {
                         ]
                       : relevantDays.map((day) => _buildDayTile(week, day, theme)).toList(),
                 ),
-              ),
       ),
     );
   }
@@ -507,13 +503,9 @@ class _AbsenteeismState extends State<Absenteeism> {
       decoration: BoxDecoration(
         border: Border(top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.7))),
       ),
-      child: Theme(
-        data: theme.copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
+      child: SmoothCollapsible(
           tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 0),
           childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-          shape: const Border(),
-          collapsedShape: const Border(),
           title: Row(
             children: [
               Flexible(
@@ -596,7 +588,6 @@ class _AbsenteeismState extends State<Absenteeism> {
             ],
           ],
         ),
-      ),
     );
   }
 

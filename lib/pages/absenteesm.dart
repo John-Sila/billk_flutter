@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_charts.dart';
 import '../services/weekly_data_service.dart';
+import 'package:billkmotolinkltd/widgets/smooth_collapsible.dart';
 
 /// Absenteeism report.
 ///
@@ -416,7 +417,7 @@ class _AbsenteeismState extends State<Absenteeism> {
         shadowColor: theme.shadowColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusLg)),
         clipBehavior: Clip.antiAlias,
-        child: ExpansionTile(
+        child: SmoothCollapsible(
           leading: Container(
             width: 48,
             height: 48,
@@ -492,9 +493,8 @@ class _AbsenteeismState extends State<Absenteeism> {
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
         border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
-      child: Theme(
-        data: theme.copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
+      child: SmoothCollapsible(
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
           tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           leading: Icon(
@@ -549,7 +549,6 @@ class _AbsenteeismState extends State<Absenteeism> {
             ],
           ],
         ),
-      ),
     );
   }
 

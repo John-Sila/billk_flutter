@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:billkmotolinkltd/widgets/smooth_collapsible.dart';
 
 class Profiles extends StatefulWidget {
   const Profiles({super.key});
@@ -583,8 +584,8 @@ class _ProfilesState extends State<Profiles> {
                           ),
                           AnimatedRotation(
                             turns: isExpanded ? 0.5 : 0,
-                            duration: const Duration(milliseconds: 320),
-                            curve: Curves.easeInOutCubic,
+                            duration: isExpanded ? CollapsibleMotion.open : CollapsibleMotion.close,
+                            curve: isExpanded ? CollapsibleMotion.openCurve : CollapsibleMotion.closeCurve,
                             child: Icon(Icons.keyboard_arrow_down_rounded, color: scheme.outline),
                           ),
                         ],
@@ -593,26 +594,9 @@ class _ProfilesState extends State<Profiles> {
                       // Expanded body: height and opacity animate together in
                       // both directions, so the content stays visible (and fades)
                       // while the card contracts instead of vanishing first.
-                      TweenAnimationBuilder<double>(
-                        tween: Tween<double>(end: isExpanded ? 1.0 : 0.0),
-                        duration: const Duration(milliseconds: 320),
-                        curve: Curves.easeInOutCubic,
+                      SmoothReveal(
+                        expanded: isExpanded,
                         child: expandedBody,
-                        builder: (context, t, child) {
-                          if (t == 0) {
-                            return const SizedBox(width: double.infinity);
-                          }
-                          return ClipRect(
-                            child: Align(
-                              alignment: Alignment.topCenter,
-                              heightFactor: t,
-                              child: Opacity(
-                                opacity: t.clamp(0.0, 1.0),
-                                child: child,
-                              ),
-                            ),
-                          );
-                        },
                       ),
                     ],
                   ),

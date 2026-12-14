@@ -5,6 +5,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:billkmotolinkltd/services/weekly_data_service.dart';
+import 'package:billkmotolinkltd/widgets/smooth_collapsible.dart';
 
 class GeneralStateReport extends StatefulWidget {
   const GeneralStateReport({super.key});
@@ -216,13 +217,9 @@ class _GeneralStateReportState extends State<GeneralStateReport> {
         decoration: BoxDecoration(
           border: Border(left: BorderSide(color: index == 0 ? scheme.primary : scheme.outlineVariant, width: 4)),
         ),
-        child: Theme(
-                data: theme.copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
+        child: SmoothCollapsible(
                   tilePadding: const EdgeInsets.fromLTRB(14, 4, 12, 4),
                   childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-                  shape: const Border(),
-                  collapsedShape: const Border(),
                   title: Text(
                     weekName,
                     style: theme.textTheme.titleSmall?.copyWith(
@@ -266,7 +263,6 @@ class _GeneralStateReportState extends State<GeneralStateReport> {
                     _buildChartSection('Expenses', totals['expenseChart'], theme, _expenseColor(scheme)),
                   ],
                 ),
-              ),
       ),
     );
   }

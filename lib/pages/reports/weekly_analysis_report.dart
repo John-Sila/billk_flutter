@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:billkmotolinkltd/services/weekly_data_service.dart';
 import 'package:billkmotolinkltd/widgets/app_charts.dart';
+import 'package:billkmotolinkltd/widgets/smooth_collapsible.dart';
 
 class WeeklyAnalysisReport extends StatefulWidget {
   const WeeklyAnalysisReport({super.key});
@@ -214,13 +215,9 @@ class _WeeklyAnalysisReportState extends State<WeeklyAnalysisReport> {
         decoration: BoxDecoration(
           border: Border(left: BorderSide(color: scheme.primary, width: 4)),
         ),
-        child: Theme(
-                data: theme.copyWith(dividerColor: Colors.transparent),
-                child: ExpansionTile(
+        child: SmoothCollapsible(
                   tilePadding: const EdgeInsets.fromLTRB(14, 4, 12, 4),
                   childrenPadding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-                  shape: const Border(),
-                  collapsedShape: const Border(),
                   title: Text(
                     weekName,
                     style: theme.textTheme.titleSmall?.copyWith(
@@ -242,7 +239,6 @@ class _WeeklyAnalysisReportState extends State<WeeklyAnalysisReport> {
                     ...usersMap.entries.map(_buildUserCard),
                   ],
                 ),
-              ),
       ),
     );
   }
@@ -313,13 +309,10 @@ class _WeeklyAnalysisReportState extends State<WeeklyAnalysisReport> {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: scheme.outlineVariant),
       ),
-      child: Theme(
-        data: theme.copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
+      child: SmoothCollapsible(
+        borderRadius: BorderRadius.circular(12),
           tilePadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
           childrenPadding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-          shape: const Border(),
-          collapsedShape: const Border(),
           leading: CircleAvatar(
             radius: 15,
             backgroundColor: scheme.primaryContainer,
@@ -374,7 +367,6 @@ class _WeeklyAnalysisReportState extends State<WeeklyAnalysisReport> {
             _buildUserDataTable(daysMap, totalGross, totalNet, totalGrossDev, totalNetGrossDiff),
           ],
         ),
-      ),
     );
   }
 

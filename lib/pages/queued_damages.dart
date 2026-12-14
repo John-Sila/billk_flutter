@@ -2,6 +2,7 @@ import 'package:billkmotolinkltd/services/toast_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:billkmotolinkltd/theme/app_theme.dart';
+import 'package:billkmotolinkltd/widgets/smooth_collapsible.dart';
 
 class QueuedDamages extends StatelessWidget {
   const QueuedDamages({super.key});
@@ -188,15 +189,12 @@ class QueuedDamages extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: ExpansionTile(
+                  child: SmoothCollapsible(
+                    borderRadius: BorderRadius.circular(20),
                     tilePadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    shape: const Border(),            // no border when expanded
-                    collapsedShape: const Border(),
                     childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                     collapsedIconColor: cs.onSurfaceVariant,
                     iconColor: cs.primary,
-                    textColor: cs.onSurface,
-                    collapsedTextColor: cs.onSurface,
                     leading: Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(

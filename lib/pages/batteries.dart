@@ -2,6 +2,7 @@ import 'package:billkmotolinkltd/theme/app_theme.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
+import 'package:billkmotolinkltd/widgets/smooth_collapsible.dart';
 
 class Batteries extends StatefulWidget {
   final String uid;
@@ -424,9 +425,9 @@ class _BatteriesState extends State<Batteries> {
                       ),
 
                       // ── Expanded details ─────────────────────────────
-                      AnimatedCrossFade(
-                        firstChild: const SizedBox.shrink(),
-                        secondChild: Container(
+                      SmoothReveal(
+                        expanded: isOpen,
+                        child: Container(
                           width: double.infinity,
                           padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                           child: Column(
@@ -464,9 +465,6 @@ class _BatteriesState extends State<Batteries> {
                             ],
                           ),
                         ),
-                        crossFadeState:
-                            isOpen ? CrossFadeState.showSecond : CrossFadeState.showFirst,
-                        duration: const Duration(milliseconds: 250),
                       ),
                     ],
                   ),
